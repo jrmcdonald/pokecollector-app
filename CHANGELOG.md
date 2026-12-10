@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.11.0](https://github.com/jrmcdonald/pokecollector-app/compare/v1.10.0...v1.11.0) (2026-12-10)
+
+
+### Features
+
+* add a set's missing cards to the wishlist or a binder at once ([42bb937](https://github.com/jrmcdonald/pokecollector-app/commit/42bb937f22afce2c0a33b6337883c01906f48d70))
+
+
+### Bug fixes
+
+* keep a copy's holo effect when it is saved (upstream 1.66) ([705caa7](https://github.com/jrmcdonald/pokecollector-app/commit/705caa75be57b2fd2bc19bbc6337983691e345ed))
+* say why a server that allows single sign-on only cannot be used ([d790521](https://github.com/jrmcdonald/pokecollector-app/commit/d790521646e9af7633a523d100aa0b1be03a9b00))
+
 ## [1.10.0](https://github.com/jrmcdonald/pokecollector-app/compare/v1.9.0...v1.10.0) (2026-11-28)
 
 

@@ -15,8 +15,11 @@ import { useKeys } from './queries';
 
 const ONE_DAY = 24 * 60 * 60 * 1000;
 
-/** Upstream 1.59.0's artist pages, and 1.57.0's bulk removal. */
-export type ServerFeature = 'artists' | 'bulk-removal';
+/**
+ * Upstream 1.59.0's artist pages, 1.57.0's bulk removal, and 1.66.0's holo
+ * effect options and 1.65.0's set selection.
+ */
+export type ServerFeature = 'artists' | 'bulk-removal' | 'printing-effects' | 'set-selection';
 
 const missingKey = (cacheId: string | null, feature: ServerFeature) =>
   [cacheId, 'feature', `${feature}-missing`] as const;

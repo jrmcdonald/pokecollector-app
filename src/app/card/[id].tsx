@@ -60,6 +60,7 @@ import { entriesForCard } from '@/utils/collection';
 import { holoStyleFor } from '@/utils/holo';
 import { hasCatalogueImage } from '@/utils/images';
 import { pick } from '@/utils/pick';
+import { cardLang, detailValue } from '@/utils/printing-details';
 import { showToast } from '@/utils/toast';
 import { formatPrice, formatQuote, priceQuote, quoteSource, spokenQuote } from '@/utils/pricing';
 import { defaultVariant } from '@/utils/variants';
@@ -396,6 +397,7 @@ function Owned({ entries, disabled }: { entries: CollectionItem[]; disabled: boo
     <ThemedView background="surface" style={[styles.panel, { borderColor: colors.border }]}>
       <ThemedText variant="heading">{owner ? `In ${owner}` : 'In your collection'}</ThemedText>
       {entries.map((item) => {
+        // Labels: an effect's id is not for showing.
         const details = (item.printing_details ?? []).map((d) => d.name);
         const open = editing === item.id;
         const quote = priceQuote(item.card, item.variant);
@@ -451,9 +453,11 @@ function EditCopy({ item, onDone }: { item: CollectionItem; onDone(): void }) {
     : 'NM';
   const [variant, setVariant] = useState<Variant>(initialVariant);
   const [condition, setCondition] = useState<Condition>(initialCondition);
-  const [details, setDetails] = useState<string[]>(
-    (item.printing_details ?? []).map((d) => d.name),
-  );
+  // What goes back is each detail's id: an effect's label sent as a name
+  // would be saved as a custom detail in its place.
+  const [details, setDetails] = useState<string[]>((item.printing_details ?? []).map(detailValue));
+  const card = item.card;
+  const identity = card ? { cardId: card.id, lang: item.lang ?? cardLang(card), variant } : null;
 
   return (
     <View style={styles.editor}>
@@ -469,7 +473,12 @@ function EditCopy({ item, onDone }: { item: CollectionItem; onDone(): void }) {
         value={condition}
         onChange={setCondition}
       />
-      <PrintingDetailsPicker value={details} onChange={setDetails} />
+      <PrintingDetailsPicker
+        value={details}
+        onChange={setDetails}
+        identity={identity}
+        known={item.printing_details ?? undefined}
+      />
       <Button
         title="Save changes"
         busy={update.isPending}
@@ -507,7 +516,11 @@ function AddCopies({ card, disabled }: { card: Card; disabled: boolean }) {
         value={condition}
         onChange={setCondition}
       />
-      <PrintingDetailsPicker value={details} onChange={setDetails} />
+      <PrintingDetailsPicker
+        value={details}
+        onChange={setDetails}
+        identity={{ cardId: card.id, lang: cardLang(card), variant }}
+      />
       <View style={styles.ownedRow}>
         <ThemedText>Quantity</ThemedText>
         <QuantityStepper label="Copies to add" value={quantity} onChange={setQuantity} min={1} />

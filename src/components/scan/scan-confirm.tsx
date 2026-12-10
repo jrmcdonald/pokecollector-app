@@ -32,7 +32,7 @@ export function ScanConfirm({
   return (
     <View style={styles.container}>
       <MatchSummary match={match} />
-      <CopyDetailsFields value={details} onChange={setDetails} />
+      <CopyDetailsFields value={details} onChange={setDetails} card={match} />
       <Button
         title={
           owner ? `Add ${details.quantity} to ${owner}` : `Add ${details.quantity} to collection`

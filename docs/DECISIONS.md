@@ -1352,7 +1352,8 @@ unlinks, the artist checklist and directory) and some the app leaves alone.
   `translated_name` on sets (shown in the web UI's set overview; worth
   taking up with display languages).
 - **Not 1.60.0.** Upstream has released it, but the addon pins 1.59.0, and
-  the app is typed against what the addon runs.
+  the app is typed against what the addon runs. (Superseded: see
+  "Upstream 1.66.1", 2026-12-10.)
 
 ## 2026-11-25 — TCGplayer prices when Cardmarket has none
 
@@ -1714,3 +1715,100 @@ the new list, waits until typing has paused for 200 ms
 shorter here because nothing is fetched). Typing "char" then builds one list,
 not four. Clear filters and Show or Rarity are unchanged, apart from the
 search's own 200 ms.
+
+## 2026-12-10 — Upstream 1.66.1
+
+The addon's Dockerfile now pins 1.66.1, so the app is typed against it and
+`openapi/` holds its spec in place of 1.59.0's: the reason the app stayed on
+1.59.0 ("Not 1.60.0" above) no longer holds. Exported from upstream's source
+at the tag on Python 3.11 with its pinned requirements, as before; exported
+the same way, 1.59.0 came out byte for byte as committed (with
+`APP_VERSION` set, since the `VERSION` file sits outside `backend/`). The
+type diff broke nothing; what mattered was in behaviour.
+
+- **Printing details broke silently.** Since 1.66.0 a holo effect tag is an
+  id, `@holo/cosmos`, named by a label; the app sent the label back, which
+  upstream saves as a custom detail in the effect's place. Fixed: see
+  "Printing details as ids" below. A copy saved from the app while the
+  addon ran 1.66.x without this fix may carry a custom detail named like an
+  effect; choosing the effect again in the editor puts it right.
+- **Every collection write that carries an effect needs the server to
+  reach upstream's effect catalogue,** and so does any `PUT` on a copy that
+  has one, a quantity change included. Without it the write is a 503 with
+  an explanation, which the app shows. Not worked around: the server, not
+  the app, decides.
+- **Sign-in (1.61.0).** Upstream can now require single sign-on
+  (`AUTH_MODE=oidc-only`), and then password login is a 403. The app signs
+  in with a username and password and has no browser flow, so the
+  connection test reads `password_login_enabled` from `/api/auth/mode` and
+  says why it cannot connect. The addon does not set `AUTH_MODE`, so it is
+  `local`. Sessions are still HS256 JWTs with the same key (upstream moved
+  from python-jose to joserfc), so signed-in phones stay signed in.
+- **Holo effects default to on since 1.64.0.** An account that never set
+  `holo_effects_enabled` now reads `"true"`, so the shimmer shows, as the
+  web UI's effects do. The app reads the server's answer and needed no
+  change.
+- **Most valuable (1.63.2)** now ranks single copies, which is what Home's
+  tiles already priced, so the label stands.
+- **The persisted cache's buster stays.** The new fields are optional and
+  additive.
+- **Not taken up:** grouping the collection by Pokémon
+  (`GET /api/collection/by-species`, 1.60.0), species owned in several
+  printings (`GET /api/analytics/species-duplicates`, 1.61.0), the species
+  directory (`GET /api/pokedex/directory` and `/species`, 1.62.0), pricing
+  warnings for cards that share a Cardmarket product
+  (`POST /api/cards/pricing-warnings`, 1.62.0, batched up to 500 cards),
+  release notes (`GET /api/releases/`), and a collection binder as a set
+  selection's target (it wants an owned copy chosen per card). Still not:
+  Web Push, the offline manifest and per-card valuation (see "Upstream
+  1.59.0").
+
+## 2026-12-10 — Printing details as ids, and one holo effect per copy
+
+- **Send the value, show the name.** Everything that goes back to upstream
+  is the tag's `value` (`@holo/cosmos`, or a custom detail's own name), or
+  `name` from a server before 1.66.0, which has no `value`. Everything shown
+  is `name`. `src/utils/printing-details.ts`.
+- **Only effects published for this card.** The picker offers the effects
+  `GET /api/collection/printing-detail-options` lists for the card, its
+  language and the chosen finish, not every effect tag the account has used
+  (those would be refused for most cards). Asked only when the chips are
+  opened, and only for an English or German Holo or Reverse Holo, since
+  upstream has none for anything else; kept an hour. A 503 is unknown, not
+  none: the picker says it could not check, offers nothing new, and keeps a
+  saved effect. Not retried, since upstream briefly keeps the failure. A 404
+  is a server before 1.66.0, remembered for a day.
+- **A changed finish drops the effect, and says so.** Upstream refuses an
+  effect that does not fit the copy's card and finish, and checks the saved
+  one even when the edit does not send it. Of the two choices (drop it, or
+  send and show upstream's 422) dropping is the one that lets the save
+  through: the editor drops the effect as soon as the variant (or, in a
+  scan, the card) changes, with "Holo · Cosmos removed: it was for the Holo
+  finish." under the picker, read out by VoiceOver. Any other refusal still
+  shows upstream's `detail`.
+- **One effect at most.** Choosing one clears another, as upstream allows
+  only one per copy.
+- **Effect chips** carry a small sparkle, as upstream marks mapped labels,
+  and VoiceOver hears "Holo · Cosmos, holo effect".
+
+## 2026-12-10 — Adding a set's cards to the wishlist or a binder at once
+
+Upstream 1.65.0 (Git-Romer/pokecollector#507) adds
+`POST /api/sets/{id}/selection`: chosen cards from one set to the
+wishlist or a binder, in one atomic request.
+
+- **Select on a set's checklist,** then "Select missing" (or "Select all"
+  for a complete set), or cards one by one, then "Add to…": Wishlist, a
+  planned binder, or a new planned binder. One request however many cards
+  (up to upstream's 500), where adding them one at a time would spend the
+  shared 60-a-minute limit.
+- **Planned binders only.** A collection binder holds exact copies, and
+  upstream wants a `collection_item_id` for each card; a checklist does not
+  choose copies. Worth adding with a copy picker if it is missed.
+- **The binder list is read when "Add to…" is tapped,** from the cache when
+  Binders has it, not with the checklist.
+- **Safe to resend.** It takes an `Idempotency-Key`, so the client's retry
+  layer covers it as it does adding a card.
+- **Blocked is all or nothing.** A 409 `set_selection_blocked` names the
+  cards (from the checklist) and keeps them chosen. A 404 means a server
+  before 1.65.0: Select is hidden for a day, as for the artist pages.

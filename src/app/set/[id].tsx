@@ -1,16 +1,26 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+
+import type { Binder } from '@/api/schemas';
+import type { SelectionTarget } from '@/api/set-selection';
 
 import { CardTile } from '@/components/card-tile';
 import { FilterButton } from '@/components/filter-button';
 import { ProgressBar } from '@/components/progress-bar';
 import { SearchField } from '@/components/search-field';
+import { SelectionBar } from '@/components/selection-bar';
 import { Segmented } from '@/components/segmented';
 import { EmptyState, ErrorState, GridSkeleton } from '@/components/states';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { useSetChecklist } from '@/hooks/queries';
+import { useIsOnline, useSetChecklist } from '@/hooks/queries';
+import { useSelection } from '@/hooks/use-selection';
+import {
+  useLoadPlannedBinders,
+  useSetSelection,
+  useSetSelectionAvailable,
+} from '@/hooks/use-set-selection';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useCardColumns } from '@/hooks/use-large-text';
@@ -57,6 +67,56 @@ export default function SetChecklist() {
   const rarities = useMemo(() => checklistRarities(data?.cards ?? []), [data]);
   const searching = !!search || !!rarity;
 
+  // Choosing cards to add to the wishlist or a planned binder in one request
+  // (upstream 1.65.0). Hidden for a day after an older server answers 404.
+  const online = useIsOnline();
+  const canSelect = useSetSelectionAvailable() && online;
+  const shownIds = useMemo(() => shown.map((card) => card.id), [shown]);
+  const missingIds = useMemo(
+    () => shown.filter((card) => !isOwned(card)).map((card) => card.id),
+    [shown],
+  );
+  const selection = useSelection<string>(shownIds);
+  const selecting = selection.active && canSelect;
+  const names = useMemo(
+    () => new Map((data?.cards ?? []).map((card) => [card.id, card.name] as const)),
+    [data],
+  );
+  const add = useSetSelection(id, names);
+  const loadPlannedBinders = useLoadPlannedBinders();
+
+  function send(target: SelectionTarget, targetName: string) {
+    add.mutate(
+      { target, targetName, cardIds: [...selection.selected] },
+      { onSuccess: selection.cancel },
+    );
+  }
+
+  async function chooseTarget() {
+    const count = selection.count;
+    // Without the binders (offline cache empty, say) the wishlist and a new
+    // binder are still on offer.
+    const planned: Binder[] = await loadPlannedBinders().catch(() => []);
+    const options = ['Wishlist', ...planned.map((b) => b.name), 'New planned binder…'];
+    const index = await pick(`Add ${count} ${count === 1 ? 'card' : 'cards'} to`, options);
+    if (index === null) return;
+    if (index === 0) return send({ kind: 'wishlist' }, 'your wishlist');
+    const binder = planned[index - 1];
+    if (binder) return send({ kind: 'binder', binderId: binder.id }, binder.name);
+    Alert.prompt('New planned binder', 'A list of cards to collect.', (text) => {
+      const binderName = text?.trim().slice(0, 255);
+      if (binderName) send({ kind: 'new-binder', name: binderName }, binderName);
+    });
+  }
+
+  // Missing cards first: what a set's checklist is usually for.
+  const chooseLabel =
+    selection.count > 0 ? 'Deselect all' : missingIds.length > 0 ? 'Select missing' : 'Select all';
+  const choose =
+    selection.count > 0
+      ? selection.clear
+      : () => selection.selectOnly(missingIds.length > 0 ? missingIds : shownIds);
+
   async function chooseRarity() {
     const index = await pick('Rarity', [
       'All',
@@ -68,7 +128,32 @@ export default function SetChecklist() {
 
   return (
     <ThemedView style={styles.fill}>
-      <Stack.Screen options={{ title: data?.set.name ?? name ?? '' }} />
+      <Stack.Screen
+        options={{
+          title: data?.set.name ?? name ?? '',
+          unstable_headerRightItems: () =>
+            selecting
+              ? [
+                  { type: 'button', label: chooseLabel, onPress: choose },
+                  {
+                    type: 'button',
+                    label: 'Done',
+                    accessibilityLabel: 'Done choosing',
+                    onPress: selection.cancel,
+                  },
+                ]
+              : data && canSelect && data.cards.length
+                ? [
+                    {
+                      type: 'button',
+                      label: 'Select',
+                      accessibilityLabel: 'Choose cards to add to the wishlist or a binder',
+                      onPress: selection.enter,
+                    },
+                  ]
+                : [],
+        }}
+      />
       {data ? (
         <>
           {/* The search stays above the list, not in its header: the list
@@ -97,6 +182,7 @@ export default function SetChecklist() {
             // and take VoiceOver's focus off the control just chosen.
             key={`${columns}|${search}`}
             numColumns={columns}
+            extraData={selecting ? selection.selected : null}
             keyExtractor={(card) => card.id}
             contentContainerStyle={styles.list}
             contentInsetAdjustmentBehavior="automatic"
@@ -166,6 +252,14 @@ export default function SetChecklist() {
                     .join(', ')}
                   quantity={card.owned_quantity ?? 0}
                   missing={!isOwned(card)}
+                  selection={
+                    selecting
+                      ? {
+                          selected: selection.isSelected(card.id),
+                          onToggle: () => selection.toggle(card.id),
+                        }
+                      : undefined
+                  }
                 />
               </View>
             )}
@@ -205,6 +299,16 @@ export default function SetChecklist() {
       ) : (
         <GridSkeleton />
       )}
+      {selecting ? (
+        <SelectionBar
+          count={selection.count}
+          copies={selection.count}
+          action="Add to…"
+          tone="primary"
+          busy={add.isPending}
+          onAction={chooseTarget}
+        />
+      ) : null}
     </ThemedView>
   );
 }

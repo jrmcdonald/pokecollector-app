@@ -58,6 +58,36 @@ describe('verifyConnection', () => {
     expect(result).toMatchObject({ ok: false, step: 'account', message: /single-user mode/ });
   });
 
+  it('refuses a server that allows single sign-on only (1.61.0)', async () => {
+    const result = await verify(({ url }) =>
+      url.endsWith('/mode')
+        ? {
+            status: 200,
+            body: {
+              multi_user: true,
+              locked: true,
+              auth_mode: 'oidc-only',
+              password_login_enabled: false,
+              oidc_enabled: true,
+            },
+          }
+        : { status: 403, body: { detail: 'Password login is disabled; use single sign-on' } },
+    );
+    expect(result).toMatchObject({ ok: false, step: 'account', message: /single sign-on only/ });
+  });
+
+  it('signs in when password login sits beside single sign-on', async () => {
+    const result = await verify((call) =>
+      call.url.endsWith('/mode')
+        ? {
+            status: 200,
+            body: { multi_user: true, auth_mode: 'mixed', password_login_enabled: true },
+          }
+        : healthy(call),
+    );
+    expect(result).toMatchObject({ ok: true });
+  });
+
   it('stops on an account that must change its password', async () => {
     const result = await verify((call) =>
       call.url.endsWith('/me')

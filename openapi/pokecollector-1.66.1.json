@@ -357,7 +357,7 @@
         "properties": {
           "files": {
             "items": {
-              "format": "binary",
+              "contentMediaType": "application/octet-stream",
               "type": "string"
             },
             "title": "Files",
@@ -384,7 +384,7 @@
       "Body_import_binder_csv_api_binders__binder_id__import_csv_post": {
         "properties": {
           "file": {
-            "format": "binary",
+            "contentMediaType": "application/octet-stream",
             "title": "File",
             "type": "string"
           }
@@ -398,7 +398,7 @@
       "Body_import_collection_csv_api_collection_import_csv_post": {
         "properties": {
           "file": {
-            "format": "binary",
+            "contentMediaType": "application/octet-stream",
             "title": "File",
             "type": "string"
           }
@@ -431,12 +431,13 @@
                 "type": "null"
               }
             ],
+            "format": "password",
             "title": "Client Secret"
           },
           "grant_type": {
             "anyOf": [
               {
-                "pattern": "password",
+                "pattern": "^password$",
                 "type": "string"
               },
               {
@@ -446,6 +447,7 @@
             "title": "Grant Type"
           },
           "password": {
+            "format": "password",
             "title": "Password",
             "type": "string"
           },
@@ -469,7 +471,7 @@
       "Body_recognize_card_api_cards_recognize_post": {
         "properties": {
           "file": {
-            "format": "binary",
+            "contentMediaType": "application/octet-stream",
             "title": "File",
             "type": "string"
           }
@@ -483,7 +485,7 @@
       "Body_restore_backup_api_backup_restore_post": {
         "properties": {
           "file": {
-            "format": "binary",
+            "contentMediaType": "application/octet-stream",
             "title": "File",
             "type": "string"
           }
@@ -510,7 +512,7 @@
       "Body_upload_collection_item_photo_api_collection__item_id__photo_post": {
         "properties": {
           "file": {
-            "format": "binary",
+            "contentMediaType": "application/octet-stream",
             "title": "File",
             "type": "string"
           }
@@ -2448,12 +2450,29 @@
             "title": "Lang",
             "type": "string"
           },
+          "mapped_treatment_available": {
+            "default": false,
+            "title": "Mapped Treatment Available",
+            "type": "boolean"
+          },
           "printing_details": {
             "items": {
               "$ref": "#/components/schemas/PrintingDetailTagResponse"
             },
             "title": "Printing Details",
             "type": "array"
+          },
+          "printing_effect": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Printing Effect"
           },
           "product_sources": {
             "items": {
@@ -3768,6 +3787,122 @@
         "title": "PriceHistoryResponse",
         "type": "object"
       },
+      "PricingWarning": {
+        "properties": {
+          "code": {
+            "const": "shared_cardmarket_product",
+            "default": "shared_cardmarket_product",
+            "title": "Code",
+            "type": "string"
+          },
+          "other_cards": {
+            "items": {
+              "$ref": "#/components/schemas/PricingWarningCard"
+            },
+            "title": "Other Cards",
+            "type": "array"
+          },
+          "product_id": {
+            "title": "Product Id",
+            "type": "integer"
+          },
+          "severity": {
+            "const": "possible_mismatch",
+            "default": "possible_mismatch",
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "other_cards"
+        ],
+        "title": "PricingWarning",
+        "type": "object"
+      },
+      "PricingWarningCard": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lang": {
+            "title": "Lang",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "rarity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rarity"
+          },
+          "set_id": {
+            "title": "Set Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "number",
+          "set_id",
+          "lang"
+        ],
+        "title": "PricingWarningCard",
+        "type": "object"
+      },
+      "PricingWarningsRequest": {
+        "properties": {
+          "card_ids": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Card Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "card_ids"
+        ],
+        "title": "PricingWarningsRequest",
+        "type": "object"
+      },
+      "PricingWarningsResponse": {
+        "properties": {
+          "warnings": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/PricingWarning"
+              },
+              "type": "array"
+            },
+            "title": "Warnings",
+            "type": "object"
+          }
+        },
+        "required": [
+          "warnings"
+        ],
+        "title": "PricingWarningsResponse",
+        "type": "object"
+      },
       "PrintingDetailTagCreate": {
         "properties": {
           "name": {
@@ -3797,6 +3932,17 @@
             ],
             "title": "Created At"
           },
+          "effect_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effect Key"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -3809,6 +3955,17 @@
             "default": 0,
             "title": "Usage Count",
             "type": "integer"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
           }
         },
         "required": [
@@ -3974,6 +4131,18 @@
             },
             "title": "Printing Details",
             "type": "array"
+          },
+          "printing_effect": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Printing Effect"
           },
           "product_id": {
             "title": "Product Id",
@@ -4212,6 +4381,18 @@
             },
             "title": "Printing Details",
             "type": "array"
+          },
+          "printing_effect": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Printing Effect"
           },
           "product_card_id": {
             "anyOf": [
@@ -5947,6 +6128,57 @@
         "title": "ScannerConfigurationUpdate",
         "type": "object"
       },
+      "SelectionBinder": {
+        "properties": {
+          "binder_type": {
+            "enum": [
+              "collection",
+              "wishlist"
+            ],
+            "title": "Binder Type",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "binder_type"
+        ],
+        "title": "SelectionBinder",
+        "type": "object"
+      },
+      "SelectionItem": {
+        "properties": {
+          "card_id": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Card Id",
+            "type": "string"
+          },
+          "collection_item_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Item Id"
+          }
+        },
+        "required": [
+          "card_id"
+        ],
+        "title": "SelectionItem",
+        "type": "object"
+      },
       "SetBase": {
         "properties": {
           "abbreviation": {
@@ -6081,6 +6313,55 @@
           "name"
         ],
         "title": "SetBase",
+        "type": "object"
+      },
+      "SetSelectionRequest": {
+        "properties": {
+          "binder_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binder Id"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SelectionItem"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "new_binder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SelectionBinder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target": {
+            "enum": [
+              "wishlist",
+              "binder"
+            ],
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "items"
+        ],
+        "title": "SetSelectionRequest",
         "type": "object"
       },
       "TokenResponse": {
@@ -6461,6 +6742,18 @@
             },
             "title": "Printing Details",
             "type": "array"
+          },
+          "printing_effect": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Printing Effect"
           },
           "product_card_id": {
             "anyOf": [
@@ -6896,6 +7189,13 @@
       },
       "ValidationError": {
         "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
           "loc": {
             "items": {
               "anyOf": [
@@ -7105,7 +7405,7 @@
   "info": {
     "description": "Complete Pokemon TCG collection management system",
     "title": "Pokemon TCG Collection API",
-    "version": "1.59.0"
+    "version": "1.66.1"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -7286,6 +7586,55 @@
           }
         ],
         "summary": "Get Rarity Stats",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/analytics/species-duplicates": {
+      "get": {
+        "description": "Get species owned in more than one printing, valued per printing.",
+        "operationId": "get_species_duplicates_api_analytics_species_duplicates_get",
+        "parameters": [
+          {
+            "description": "Price field to use for value calculation",
+            "in": "query",
+            "name": "price_field",
+            "required": false,
+            "schema": {
+              "default": "price_trend",
+              "description": "Price field to use for value calculation",
+              "title": "Price Field",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Species Duplicates",
         "tags": [
           "analytics"
         ]
@@ -7691,6 +8040,146 @@
           }
         ],
         "summary": "Set Auth Mode",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/oidc/callback": {
+      "get": {
+        "description": "Consume the browser-bound authorization, exchange the code, mint handoff.",
+        "operationId": "oidc_callback_api_auth_oidc_callback_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Oidc Callback",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/oidc/complete": {
+      "post": {
+        "description": "Redeem the one-use handoff and issue an app token or link result.\n\nThe stored operation is authoritative: the caller cannot choose login versus\nlink. A login handoff issues the existing ``TokenResponse``, or previews a\nusername prompt for a new identity with no usable provider hint. A link\nhandoff returns ``{\"linked\": true}`` and never replaces the current session.",
+        "operationId": "oidc_complete_api_auth_oidc_complete_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Oidc Complete",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/oidc/identity": {
+      "get": {
+        "description": "Return safe configured-provider status without exposing the subject.\n\nLocal mode returns the same generic 404 as the other disabled OIDC routes,\neven for an unauthenticated caller: the policy is resolved before auth.",
+        "operationId": "get_oidc_identity_api_auth_oidc_identity_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Oidc Identity",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/oidc/link": {
+      "post": {
+        "description": "Start explicit, password-reauthenticated linking for this user only.",
+        "operationId": "start_oidc_link_api_auth_oidc_link_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Start Oidc Link",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/oidc/start": {
+      "get": {
+        "description": "Begin a login flow and redirect to the discovered authorization endpoint.",
+        "operationId": "oidc_start_api_auth_oidc_start_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Oidc Start",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/oidc/unlink": {
+      "post": {
+        "description": "Remove only the current user's provider identity after fresh proof.",
+        "operationId": "unlink_oidc_identity_api_auth_oidc_unlink_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Unlink Oidc Identity",
         "tags": [
           "auth"
         ]
@@ -9859,6 +10348,53 @@
         ]
       }
     },
+    "/api/cards/pricing-warnings": {
+      "post": {
+        "description": "Read-only, batched hints for shared Cardmarket products in the local catalogue.\n\nCompare different card numbers in the same set and language. Missing or\ninvisible cards return empty lists. Prices and links are never changed.\nAn empty list is not independent verification of a provider's pricing.",
+        "operationId": "get_pricing_warnings_api_cards_pricing_warnings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingWarningsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingWarningsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Pricing Warnings",
+        "tags": [
+          "cards"
+        ]
+      }
+    },
     "/api/cards/recognize": {
       "post": {
         "operationId": "recognize_card_api_cards_recognize_post",
@@ -11037,7 +11573,7 @@
     },
     "/api/collection/": {
       "get": {
-        "description": "Get all collection items.",
+        "description": "Get all collection items, including owner-scoped printing-detail filters.",
         "operationId": "get_collection_api_collection__get",
         "parameters": [
           {
@@ -11088,6 +11624,38 @@
                 }
               ],
               "title": "Rule Text"
+            }
+          },
+          {
+            "in": "query",
+            "name": "printing_detail",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Printing Detail"
+            }
+          },
+          {
+            "in": "query",
+            "name": "printing_detail_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Printing Detail Status"
             }
           }
         ],
@@ -11266,6 +11834,79 @@
         ]
       }
     },
+    "/api/collection/by-species": {
+      "get": {
+        "description": "Owner-scoped species groups; each collection row appears exactly once.",
+        "operationId": "get_collection_by_species_api_collection_by_species_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "price_field",
+            "required": false,
+            "schema": {
+              "default": "price_trend",
+              "title": "Price Field",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rule_text",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rule Text"
+            }
+          },
+          {
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "title": "Language",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Collection By Species",
+        "tags": [
+          "collection"
+        ]
+      }
+    },
     "/api/collection/import-csv": {
       "post": {
         "description": "Import collection rows from a strict CSV format.\n\nPreferred header, in this exact order:\nset_code,number,quantity,condition,variant,lang,purchase_price,printing_details\n\nThe legacy seven-column header remains accepted; it imports with no\nprinting-detail tags.",
@@ -11335,6 +11976,71 @@
           }
         ],
         "summary": "Get Collection Offline Manifest",
+        "tags": [
+          "collection"
+        ]
+      }
+    },
+    "/api/collection/printing-detail-options": {
+      "get": {
+        "operationId": "get_printing_detail_options_api_collection_printing_detail_options_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "title": "Card Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "title": "Lang",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "variant",
+            "required": false,
+            "schema": {
+              "default": "Normal",
+              "title": "Variant",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Printing Detail Options",
         "tags": [
           "collection"
         ]
@@ -13292,6 +13998,55 @@
         ]
       }
     },
+    "/api/pokedex/directory": {
+      "get": {
+        "description": "Contributor API contract; the Collection lookup uses the same catalogue.",
+        "operationId": "get_species_directory_compat_api_pokedex_directory_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Species Directory Compat",
+        "tags": [
+          "pokedex"
+        ]
+      }
+    },
+    "/api/pokedex/species": {
+      "get": {
+        "operationId": "get_species_directory_api_pokedex_species_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Species Directory",
+        "tags": [
+          "pokedex"
+        ]
+      }
+    },
     "/api/pokedex/{entry_id}": {
       "get": {
         "operationId": "get_species_api_pokedex__entry_id__get",
@@ -14853,6 +15608,60 @@
         ]
       }
     },
+    "/api/releases/": {
+      "get": {
+        "operationId": "get_release_notes_api_releases__get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Release Notes",
+        "tags": [
+          "releases"
+        ]
+      }
+    },
     "/api/sets/": {
       "get": {
         "description": "Get all sets, optionally refresh from TCGdex API.\n\nlang: filter by set language code or 'all'.\nSets are stored separately per language, with no 'both' entries.",
@@ -15106,6 +15915,62 @@
           }
         ],
         "summary": "Get Set Checklist",
+        "tags": [
+          "sets"
+        ]
+      }
+    },
+    "/api/sets/{set_id}/selection": {
+      "post": {
+        "description": "Atomically add selected set cards to a wishlist or existing/new binder.",
+        "operationId": "add_selection_to_list_api_sets__set_id__selection_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "set_id",
+            "required": true,
+            "schema": {
+              "title": "Set Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSelectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Add Selection To List",
         "tags": [
           "sets"
         ]

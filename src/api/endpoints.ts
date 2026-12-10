@@ -19,6 +19,7 @@ import {
   ImportResultSchema,
   PriceHistorySchema,
   PrintingDetailTagsSchema,
+  PrintingEffectOptionsSchema,
   ProductSchema,
   ProductsSchema,
   ProductTypesSchema,
@@ -51,6 +52,7 @@ import {
   type ImportResult,
   type PricePoint,
   type PrintingDetailTag,
+  type PrintingEffectOption,
   type Product,
   type Schemas,
   type SearchResponse,
@@ -115,7 +117,10 @@ export interface NewCollectionItem {
   quantity: number;
   variant: Variant;
   condition: Condition;
-  /** Printing detail names; a new name creates the tag upstream. */
+  /**
+   * Printing details: custom names (a new one creates the tag upstream) and
+   * at most one holo effect id (`@holo/cosmos`), never an effect's label.
+   */
   printing_details?: string[];
 }
 
@@ -411,10 +416,10 @@ export function deleteScanJob(client: PokeCollectorClient, jobId: number): Promi
 export const HOLO_EFFECTS_SETTING = 'holo_effects_enabled';
 
 /**
- * Whether this account has holo effects on. Upstream 1.56.0 answers with its
- * default, `"false"`, until the account sets it; before 1.56.0 the setting is
- * unknown and the route is a 404 until the app has written it once. Missing
- * means off.
+ * Whether this account has holo effects on. Upstream answers with its
+ * default until the account sets it: `"true"` since 1.64.0, `"false"` from
+ * 1.56.0 to 1.63.x. Before 1.56.0 the setting is unknown and the route is a
+ * 404 until the app has written it once. Missing means off.
  */
 export async function getHoloEffectsSetting(client: PokeCollectorClient): Promise<boolean> {
   try {
@@ -447,6 +452,21 @@ export async function setHoloEffectsSetting(
 export function getPrintingDetailTags(client: PokeCollectorClient): Promise<PrintingDetailTag[]> {
   return client.request('/api/collection/printing-detail-tags', {
     schema: PrintingDetailTagsSchema,
+  });
+}
+
+/**
+ * The holo effects upstream has published for one card, language and
+ * finish (1.66.0). 503 when the server cannot reach the effect catalogue;
+ * 404 before 1.66.0.
+ */
+export function getPrintingEffectOptions(
+  client: PokeCollectorClient,
+  { cardId, lang, variant }: { cardId: string; lang: string; variant: string },
+): Promise<PrintingEffectOption[]> {
+  const query = new URLSearchParams({ card_id: cardId, lang, variant });
+  return client.request(`/api/collection/printing-detail-options?${query}`, {
+    schema: PrintingEffectOptionsSchema,
   });
 }
 

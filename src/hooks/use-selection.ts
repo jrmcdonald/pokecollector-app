@@ -8,9 +8,9 @@ import { showToast } from '@/utils/toast';
  * the ones on show: a card filtered away, or gone after a refresh, leaves
  * the selection. Upstream takes at most 500 in one batch.
  */
-export function useSelection(ids: readonly number[]) {
+export function useSelection<Id extends number | string = number>(ids: readonly Id[]) {
   const [active, setActive] = useState(false);
-  const [chosen, setChosen] = useState<ReadonlySet<number>>(new Set());
+  const [chosen, setChosen] = useState<ReadonlySet<Id>>(new Set());
 
   // Only what is on show counts: a card filtered away, or gone after a
   // refresh, is not acted on, without an effect to prune it.
@@ -19,7 +19,7 @@ export function useSelection(ids: readonly number[]) {
     return new Set([...chosen].filter((id) => visible.has(id)));
   }, [ids, chosen]);
 
-  const toggle = useCallback((id: number) => {
+  const toggle = useCallback((id: Id) => {
     setChosen((previous) => {
       const next = new Set(previous);
       if (next.has(id)) next.delete(id);
@@ -48,7 +48,7 @@ export function useSelection(ids: readonly number[]) {
     setActive(true);
   }, []);
   const cancel = useCallback(() => {
-    setChosen(new Set());
+    setChosen(new Set<Id>());
     setActive(false);
   }, []);
 
@@ -57,7 +57,19 @@ export function useSelection(ids: readonly number[]) {
     selected,
     count: selected.size,
     allSelected: ids.length > 0 && selected.size === ids.length,
-    isSelected: (id: number) => selected.has(id),
+    isSelected: (id: Id) => selected.has(id),
+    /** Chooses exactly these, up to upstream's 500. */
+    selectOnly: (only: readonly Id[]) => {
+      if (only.length > MAX_BATCH) {
+        showToast({
+          kind: 'info',
+          title: `Up to ${MAX_BATCH} at a time`,
+          message: 'Filter the list down first.',
+        });
+        return;
+      }
+      setChosen(new Set(only));
+    },
     toggle,
     selectAll,
     clear: () => setChosen(new Set()),
@@ -65,4 +77,4 @@ export function useSelection(ids: readonly number[]) {
     cancel,
   };
 }
-export type Selection = ReturnType<typeof useSelection>;
+export type Selection<Id extends number | string = number> = ReturnType<typeof useSelection<Id>>;

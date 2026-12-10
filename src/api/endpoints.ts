@@ -19,6 +19,7 @@ import {
   ImportResultSchema,
   PriceHistorySchema,
   PrintingDetailTagsSchema,
+  PrintingEffectOptionsSchema,
   ProductSchema,
   ProductsSchema,
   ProductTypesSchema,
@@ -51,6 +52,7 @@ import {
   type ImportResult,
   type PricePoint,
   type PrintingDetailTag,
+  type PrintingEffectOption,
   type Product,
   type Schemas,
   type SearchResponse,
@@ -115,7 +117,10 @@ export interface NewCollectionItem {
   quantity: number;
   variant: Variant;
   condition: Condition;
-  /** Printing detail names; a new name creates the tag upstream. */
+  /**
+   * Printing details: custom names (a new one creates the tag upstream) and
+   * at most one holo effect id (`@holo/cosmos`), never an effect's label.
+   */
   printing_details?: string[];
 }
 
@@ -447,6 +452,21 @@ export async function setHoloEffectsSetting(
 export function getPrintingDetailTags(client: PokeCollectorClient): Promise<PrintingDetailTag[]> {
   return client.request('/api/collection/printing-detail-tags', {
     schema: PrintingDetailTagsSchema,
+  });
+}
+
+/**
+ * The holo effects upstream has published for one card, language and
+ * finish (1.66.0). 503 when the server cannot reach the effect catalogue;
+ * 404 before 1.66.0.
+ */
+export function getPrintingEffectOptions(
+  client: PokeCollectorClient,
+  { cardId, lang, variant }: { cardId: string; lang: string; variant: string },
+): Promise<PrintingEffectOption[]> {
+  const query = new URLSearchParams({ card_id: cardId, lang, variant });
+  return client.request(`/api/collection/printing-detail-options?${query}`, {
+    schema: PrintingEffectOptionsSchema,
   });
 }
 

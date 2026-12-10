@@ -135,6 +135,8 @@ export function useKeys() {
       deckAll: [cacheId, 'deck'] as const,
       deckContents: [cacheId, 'deck-contents'] as const,
       printingDetails: [cacheId, 'printing-details'] as const,
+      printingEffects: (cardId: string, lang: string, variant: string) =>
+        [cacheId, 'printing-effects', cardId, lang, variant] as const,
       photoVersions: [cacheId, 'photo-versions'] as const,
       scanJobs: [cacheId, 'scan-jobs'] as const,
       scanJob: (id: number) => [cacheId, 'scan-job', id] as const,

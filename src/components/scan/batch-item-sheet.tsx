@@ -341,6 +341,7 @@ function SheetContent({
             <CopyDetailsFields
               value={choice}
               onChange={(details) => onChange({ ...choice, ...details })}
+              card={picked}
             />
           ) : null}
 

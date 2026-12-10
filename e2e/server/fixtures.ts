@@ -590,9 +590,10 @@ export function buildFixtures(origin: string) {
     return points;
   };
 
+  // As upstream 1.66.0 sends them: a custom detail's value is its name.
   const printingDetailTags: PrintingDetailTag[] = [
-    { id: 1, name: 'Stamped', usage_count: 2 },
-    { id: 2, name: 'Staff', usage_count: 0 },
+    { id: 1, name: 'Stamped', value: 'Stamped', effect_key: null, usage_count: 2 },
+    { id: 2, name: 'Staff', value: 'Staff', effect_key: null, usage_count: 0 },
   ];
 
   // Upstream's filters are each a substring, without regard to case or

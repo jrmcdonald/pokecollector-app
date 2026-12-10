@@ -175,7 +175,21 @@ export const CollectionItemSchema = z.looseObject({
   purchase_price: price,
   /** The owner has a photo of this entry: `GET /api/collection/{id}/photo`. */
   has_scan_photo: z.boolean().nullish(),
-  printing_details: z.array(z.looseObject({ id: z.number(), name: z.string() })).nullish(),
+  /**
+   * Since 1.66.0 an effect's `name` is only its label ("Holo · Cosmos"); its
+   * id (`@holo/cosmos`) is `value`, which is what goes back. Before 1.66.0
+   * neither `value` nor `effect_key` is sent, and the name is the id.
+   */
+  printing_details: z
+    .array(
+      z.looseObject({
+        id: z.number(),
+        name: z.string(),
+        value: z.string().nullish(),
+        effect_key: z.string().nullish(),
+      }),
+    )
+    .nullish(),
   card: CardSchema.nullish(),
 });
 export type CollectionItem = z.infer<typeof CollectionItemSchema>;
@@ -185,12 +199,33 @@ export const CollectionSchema = z.array(CollectionItemSchema);
 /** The account's own labels for a copy: "Stamped", "Error print", and so on. */
 export const PrintingDetailTagSchema = z.looseObject({
   id: z.number(),
+  /** The label. For a holo effect (1.66.0) not what is sent: see `value`. */
   name: z.string(),
+  /** What a collection write takes: the name, or an effect's `@holo/…` id. Absent before 1.66.0. */
+  value: z.string().nullish(),
+  /** Set for a holo effect (`cosmos`), null for a custom detail. Absent before 1.66.0. */
+  effect_key: z.string().nullish(),
   usage_count: z.number().nullish(),
 });
 export type PrintingDetailTag = z.infer<typeof PrintingDetailTagSchema>;
 
 export const PrintingDetailTagsSchema = z.array(PrintingDetailTagSchema);
+
+/**
+ * A holo effect upstream has published for one card, language and finish
+ * (`GET /api/collection/printing-detail-options`, 1.66.0).
+ */
+export const PrintingEffectOptionSchema = z.looseObject({
+  key: z.string(),
+  /** The id a collection write takes: `@holo/cosmos`. */
+  value: z.string(),
+  /** The label: "Holo · Cosmos". */
+  name: z.string(),
+  foil_profile: z.string().nullish(),
+});
+export type PrintingEffectOption = z.infer<typeof PrintingEffectOptionSchema>;
+
+export const PrintingEffectOptionsSchema = z.array(PrintingEffectOptionSchema);
 
 /**
  * One per-user setting, `GET`/`POST /api/settings/{key}`. Upstream stores

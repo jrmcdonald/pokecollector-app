@@ -416,10 +416,10 @@ export function deleteScanJob(client: PokeCollectorClient, jobId: number): Promi
 export const HOLO_EFFECTS_SETTING = 'holo_effects_enabled';
 
 /**
- * Whether this account has holo effects on. Upstream 1.56.0 answers with its
- * default, `"false"`, until the account sets it; before 1.56.0 the setting is
- * unknown and the route is a 404 until the app has written it once. Missing
- * means off.
+ * Whether this account has holo effects on. Upstream answers with its
+ * default until the account sets it: `"true"` since 1.64.0, `"false"` from
+ * 1.56.0 to 1.63.x. Before 1.56.0 the setting is unknown and the route is a
+ * 404 until the app has written it once. Missing means off.
  */
 export async function getHoloEffectsSetting(client: PokeCollectorClient): Promise<boolean> {
   try {

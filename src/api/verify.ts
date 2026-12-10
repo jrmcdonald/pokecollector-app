@@ -84,6 +84,17 @@ async function verifyAddress(client: PokeCollectorClient): Promise<AddressResult
           "Set the addon's user_mode to multi first.",
       };
     }
+    if (mode.password_login_enabled === false) {
+      // AUTH_MODE=oidc-only: login answers 403. Single sign-on goes through a
+      // browser, which the app does not do.
+      return {
+        ok: false,
+        step: 'account',
+        message:
+          'This PokeCollector allows single sign-on only, and the app signs in with a ' +
+          'username and password. Allow password login on the server (AUTH_MODE local or mixed).',
+      };
+    }
   } catch (error) {
     return {
       ok: false,

@@ -42,6 +42,12 @@ export type Health = z.infer<typeof HealthSchema>;
 export const AuthModeSchema = z.looseObject({
   multi_user: z.boolean(),
   locked: z.boolean().optional(),
+  /**
+   * 1.61.0's sign-in options (upstream's `AUTH_MODE`). `false` only when the
+   * server allows single sign-on alone, which the app cannot use. Absent
+   * before 1.61.0, when password login is all there is.
+   */
+  password_login_enabled: z.boolean().nullish(),
 });
 export type AuthMode = z.infer<typeof AuthModeSchema>;
 

@@ -17,10 +17,13 @@ export function SelectionBar({
   busy,
   disabled,
   onAction,
+  tone = 'destructive',
 }: {
   count: number;
   copies: number;
   action: string;
+  /** `primary` for an action that adds rather than removes. */
+  tone?: 'destructive' | 'primary';
   busy?: boolean;
   disabled?: boolean;
   onAction(): void;
@@ -46,7 +49,7 @@ export function SelectionBar({
         </ThemedText>
         <Button
           title={action}
-          variant="destructive"
+          variant={tone}
           busy={busy}
           disabled={disabled || count === 0}
           onPress={onAction}

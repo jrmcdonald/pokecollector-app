@@ -1881,3 +1881,20 @@ ask for a finish.
 - **"Add all to the collection"** adds the finish the deck asks for, where it
   used to add the card's usual one, which the deck would then not have counted.
 - **Not asked before 1.67.1,** which would ignore the answer.
+
+## 2026-12-23 — Personal artwork, shown but not set
+
+Upstream 1.66.16 (Git-Romer/pokecollector#504) lets each account give a
+catalogue card with no picture one of its own.
+
+- **Upstream's order:** TCGdex's picture, the account's artwork, the custom
+  image everyone sees, then the photo of the owner's copy. A card with artwork
+  counts as having a picture, so its page does not ask for a photo.
+- **The login goes to one route only.** The field must be a path under
+  `/api/images/card-override/`, and is ignored otherwise: joined blindly to
+  the server's address, an odd value could send the login elsewhere.
+- **Cached per account, not per address.** Two accounts on one phone never see
+  each other's, and the primary and fallback share one copy.
+- **Binders and decks show the placeholder** for such a card, since upstream
+  leaves the field out there. Filling it in would take a request per card.
+- **The holo shimmer stays for official art.**

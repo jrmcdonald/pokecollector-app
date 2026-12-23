@@ -12,6 +12,8 @@ export interface CardImageFields {
   id: string;
   images_small?: string | null;
   images_large?: string | null;
+  /** This account's own picture for a catalogue card (upstream 1.66.16). */
+  custom_image_proxy_url?: string | null;
   custom_image_url?: string | null;
   /** A card made by hand in PokeCollector, not one from the catalogue. */
   is_custom?: boolean | null;
@@ -21,9 +23,22 @@ export interface CardImageFields {
 
 export type ImageSize = 'small' | 'large';
 
-/** Whether the catalogue has a picture of the card, its own or a custom one. */
+/**
+ * The path of the account's personal artwork, if it is one. Only that route
+ * is ever sent the login: anything else, a full URL above all, is ignored.
+ */
+function artworkPath(card: CardImageFields): string | null {
+  const path = card.custom_image_proxy_url;
+  return path && /^\/api\/images\/card-override\/[\w-]+(\?[\w=&.-]*)?$/.test(path) ? path : null;
+}
+
+/**
+ * Whether the card has a picture whoever owns it: the catalogue's, this
+ * account's personal artwork, or a custom one. Without any, the owner's photo
+ * of their copy is what is left.
+ */
 export function hasCatalogueImage(card: CardImageFields): boolean {
-  return !!(card.images_small || card.images_large || card.custom_image_url);
+  return !!(card.images_small || card.images_large || artworkPath(card) || card.custom_image_url);
 }
 
 /** The server an image comes from, and the account asking, when signed in. */
@@ -35,6 +50,12 @@ export interface ImageProxy {
   scope?: string;
 }
 
+/**
+ * The card's picture, in upstream's order: the catalogue's, this account's
+ * personal artwork, then the custom one everyone sees. The artwork needs the
+ * login and belongs to one account, so its copy on disk is kept per account;
+ * the path's `v` changes when the artwork does.
+ */
 export function cardImageSource(
   card: CardImageFields,
   size: ImageSize,
@@ -44,6 +65,15 @@ export function cardImageSource(
   const other = size === 'small' ? card.images_large : card.images_small;
   const cdn = direct ?? other;
   if (cdn) return { uri: cdn, cacheKey: cdn };
+
+  const artwork = artworkPath(card);
+  if (artwork && proxy.baseUrl && proxy.token) {
+    return {
+      uri: `${proxy.baseUrl}${artwork}`,
+      headers: { ...proxy.headers, Authorization: `Bearer ${proxy.token}` },
+      cacheKey: `card-artwork-${proxy.scope}-${artwork}`,
+    };
+  }
 
   if (card.custom_image_url) {
     const uri = `${proxy.baseUrl}/api/images/card/${encodeURIComponent(card.id)}/${size}`;

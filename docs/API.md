@@ -285,6 +285,16 @@ purchase_date, active_quantity, initial_quantity, linked_at }`, and since
   a public binder, and answers 404 to an account that may not see it; the app
   sends the login for those. A manually created card normally has its picture
   in `images_small` and `images_large`, so this is rare.
+- **Personal artwork (1.66.16).** `custom_image_proxy_url` on a card is this
+  account's own picture for a catalogue card that has none: a path,
+  `/api/images/card-override/{id}?v=…`, not a URL. It needs the JWT as well as
+  Access, answers its owner only, and `v` changes with the picture. The app
+  shows it after TCGdex's picture and before the shared `custom_image_url`,
+  as upstream does, one request per picture and then from disk, kept per
+  account. It is on search results, `GET /api/cards/{id}`, the collection,
+  wishlist, Home, set and artist checklists. It is **not** on a binder's or a
+  deck's cards, nor on scan candidates, so those show the placeholder. The app
+  only displays it: setting it is the web UI's (`PUT /api/cards/{id}/custom-image`).
 - **Holo identity fields (1.56.0).** `GET /api/cards/{id}` now carries
   `tcg_card_id` (`sv1-025`, the id without its language), and collection
   payloads' `CardBase` carry `lang`. The app does not need either yet: its

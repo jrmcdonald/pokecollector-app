@@ -86,6 +86,12 @@ export const CardSchema = z.looseObject({
   artist: z.string().nullish(),
   images_small: z.string().nullish(),
   images_large: z.string().nullish(),
+  /**
+   * This account's own picture for a catalogue card (1.66.16): a path under
+   * `/api/images/card-override/`, for this account only. Null without one, and
+   * not on a binder's or deck's cards.
+   */
+  custom_image_proxy_url: z.string().nullish(),
   custom_image_url: z.string().nullish(),
   is_custom: z.boolean().nullish(),
   set_ref: SetRefSchema.nullish(),
@@ -257,6 +263,7 @@ const DashboardCardSchema = z.looseObject({
   name: z.string(),
   images_small: z.string().nullish(),
   images_large: z.string().nullish(),
+  custom_image_proxy_url: z.string().nullish(),
   custom_image_url: z.string().nullish(),
   quantity: z.number().nullish(),
   variant: z.string().nullish(),

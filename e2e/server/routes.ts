@@ -78,6 +78,14 @@ export function createRouter(origin: string) {
       return { status: 501, json: { detail: 'The fake server is read-only.' } };
     }
 
+    // Personal artwork, for its owner only (upstream 1.66.16): past the login.
+    const personal = path.match(/^\/api\/images\/card-override\/([\w-]+)$/);
+    if (personal) {
+      const id = fixtures.artwork(personal[1] ?? '');
+      if (!id) return notFound();
+      return { status: 200, png: cached(`${id}/large`, () => cardPlaceholder(id, 'large')) };
+    }
+
     if (path === '/api/auth/me') return ok(USER);
     if (path === '/api/dashboard/') return ok(fixtures.dashboard);
     if (path === '/api/collection/') return ok(fixtures.collection);

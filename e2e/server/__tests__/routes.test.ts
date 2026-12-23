@@ -117,6 +117,15 @@ describe('fake PokeCollector', () => {
     expect(card.name).toBe('Pikachu');
   });
 
+  it('serves personal artwork to its owner only', () => {
+    const items = CollectionSchema.parse(json(get('/api/collection/')));
+    const own = items.find((i) => i.card?.custom_image_proxy_url)?.card;
+    expect(own?.images_small ?? own?.images_large).toBeNull();
+    const url = own?.custom_image_proxy_url ?? '';
+    expect(get(url)).toHaveProperty('png');
+    expect(get(url, false).status).toBe(401);
+  });
+
   it('has artists, one partly owned, with a checklist that pages missing cards', () => {
     const index = ArtistIndexSchema.parse(
       json(get('/api/cards/artists?sort_by=progress&page=1&page_size=50')),

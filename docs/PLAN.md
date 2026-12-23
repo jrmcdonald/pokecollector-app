@@ -337,7 +337,8 @@ bundle IDs: each new one uses one of the 10 App IDs a week.
 - [x] 429: no automatic retry storm; TanStack Query retries honour
       `retryAfter`, and mutations surface it.
 - [x] Image source helper: `card.images_small` / `images_large` when present
-      (TCGdex CDN, no auth); otherwise `/api/images/card/{id}/small|large` on the
+      (TCGdex CDN, no auth); otherwise the account's personal artwork
+      (upstream 1.66.16), then `/api/images/card/{id}/small|large`, on the
       active address with the Access headers; otherwise a placeholder.
 - [x] Primary and fallback addresses, chosen by probe and re-chosen on network
       changes (§2.0). Settings shows which is in use; Home shows only an

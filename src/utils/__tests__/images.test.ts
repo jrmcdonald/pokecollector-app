@@ -54,6 +54,57 @@ describe('cardImageSource', () => {
     ).toEqual(proxy.headers);
   });
 
+  describe('personal artwork', () => {
+    const path = '/api/images/card-override/4f1c-ab?v=0123abcd';
+    const card = {
+      id: 'mcd21-25_en',
+      custom_image_proxy_url: path,
+      custom_image_url: 'https://example.com/shared.png',
+    };
+    const signedIn = { ...proxy, token: 'jwt', scope: 'acct' };
+
+    it('comes from the server with the login, ahead of the shared custom image', () => {
+      expect(cardImageSource(card, 'small', signedIn)).toEqual({
+        uri: `https://pc.example.com${path}`,
+        headers: { ...proxy.headers, Authorization: 'Bearer jwt' },
+        cacheKey: `card-artwork-acct-${path}`,
+      });
+    });
+
+    it('comes after the catalogue picture', () => {
+      const official = 'https://assets.tcgdex.net/en/sv/sv01/001/low.webp';
+      expect(cardImageSource({ ...card, images_small: official }, 'large', signedIn)).toEqual({
+        uri: official,
+        cacheKey: official,
+      });
+    });
+
+    it('is kept apart per account, but not per address', () => {
+      const key = (p: object) => cardImageSource(card, 'small', { ...signedIn, ...p })?.cacheKey;
+      expect(key({ scope: 'other' })).not.toBe(key({}));
+      expect(key({ baseUrl: 'http://pc.example.com:3000' })).toBe(key({}));
+    });
+
+    it('is not asked for without a login', () => {
+      expect(cardImageSource(card, 'small', proxy)?.uri).toBe(
+        'https://pc.example.com/api/images/card/mcd21-25_en/small',
+      );
+    });
+
+    it.each([
+      'https://elsewhere.example.com/api/images/card-override/1',
+      '//elsewhere.example.com/api/images/card-override/1',
+      '@elsewhere.example.com/api/images/card-override/1',
+      '/api/images/card-override/../../auth/me',
+      '/api/auth/me',
+      '',
+    ])('never sends the login to %p', (url) => {
+      const odd = { id: 'x', custom_image_proxy_url: url };
+      expect(cardImageSource(odd, 'small', signedIn)).toBeNull();
+      expect(hasCatalogueImage(odd)).toBe(false);
+    });
+  });
+
   it('returns null when there is no image at all', () => {
     expect(cardImageSource({ id: 'x' }, 'small', proxy)).toBeNull();
   });

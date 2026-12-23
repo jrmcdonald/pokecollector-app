@@ -100,6 +100,8 @@ type CardInfo = {
   reverse?: boolean;
   /** No catalogue picture, as TCGdex has none for some promos. */
   noImage?: boolean;
+  /** No catalogue picture either, but the account's own artwork (upstream 1.66.16). */
+  artwork?: string;
   /**
    * TCGplayer's market price in dollars, for a card Cardmarket has none for:
    * upstream 1.58.4 values it from this, converted at `USD_TO_EUR`.
@@ -153,7 +155,15 @@ const CARD_INFO: CardInfo[] = [
     artist: ['Placeholder Studio', 'Sample Ink', 'Example Atelier'][Math.floor(i / 2) % 3],
   })),
   { set: 'sv1', number: '063', name: 'Pikachu', rarity: 'Common', price: 0.25, reverse: true },
-  { set: 'sv1', number: '198', name: 'Miraidon ex', rarity: 'Hyper Rare', price: 64.9, holo: true },
+  {
+    set: 'sv1',
+    number: '198',
+    name: 'Miraidon ex',
+    rarity: 'Hyper Rare',
+    price: 64.9,
+    holo: true,
+    artwork: 'miraidon',
+  },
   {
     set: 'sv2',
     number: '254',
@@ -200,8 +210,9 @@ export function buildFixtures(origin: string) {
     rarity: c.rarity,
     supertype: 'Pokémon',
     artist: c.artist ?? 'Placeholder Studio',
-    images_small: c.noImage ? null : image(cardId(c), 'small'),
-    images_large: c.noImage ? null : image(cardId(c), 'large'),
+    images_small: c.noImage || c.artwork ? null : image(cardId(c), 'small'),
+    images_large: c.noImage || c.artwork ? null : image(cardId(c), 'large'),
+    custom_image_proxy_url: c.artwork ? `/api/images/card-override/${c.artwork}?v=1` : null,
     set_ref: setRef(c.set),
     price_market: c.price || null,
     price_trend: c.price || null,
@@ -273,6 +284,7 @@ export function buildFixtures(origin: string) {
     card_id: i.card_id,
     name: i.card?.name ?? i.card_id,
     images_small: i.card?.images_small,
+    custom_image_proxy_url: i.card?.custom_image_proxy_url,
     images_large: i.card?.images_large,
     quantity: i.quantity,
     variant: i.variant,
@@ -810,6 +822,11 @@ export function buildFixtures(origin: string) {
   return {
     cards,
     card: (id: string) => cards.find((c) => c.id === id) ?? null,
+    /** The card a piece of personal artwork is for. */
+    artwork: (name: string) => {
+      const info = CARD_INFO.find((c) => c.artwork === name);
+      return info ? cardId(info) : null;
+    },
     products,
     productTypes: [
       'Booster Pack',

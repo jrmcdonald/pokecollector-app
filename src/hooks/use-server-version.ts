@@ -42,7 +42,11 @@ export function useCheckServerHas() {
       const version = await queryClient.fetchQuery({ ...query, retry: false });
       return isAtLeast(version, FEATURE_VERSIONS[feature]);
     } catch {
-      return false;
+      // Yesterday's answer is better than none: servers rarely go back.
+      return isAtLeast(
+        queryClient.getQueryData<string | null>(query.queryKey),
+        FEATURE_VERSIONS[feature],
+      );
     }
   };
 }

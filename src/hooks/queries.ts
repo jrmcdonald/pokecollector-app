@@ -83,6 +83,7 @@ import type {
   Product,
   ScanDestination,
   ScanItem,
+  Variant,
   ScanJob,
   WishlistItem,
 } from '@/api/schemas';
@@ -595,10 +596,11 @@ export function useRemoveFromWishlist() {
 
 /**
  * What to put in a binder. A collection binder takes one exact owned copy; a
- * planned binder takes the card itself, owned or not.
+ * planned binder takes the card itself, owned or not, in one finish or any.
  */
 export type BinderAddition =
-  { binderId: number; collectionItemId: number } | { binderId: number; cardId: string };
+  | { binderId: number; collectionItemId: number }
+  | { binderId: number; cardId: string; variant?: Variant | null };
 
 export function useAddToBinder() {
   const queryClient = useQueryClient();
@@ -607,7 +609,7 @@ export function useAddToBinder() {
     mutationFn: (addition: BinderAddition) =>
       'collectionItemId' in addition
         ? addCollectionItemToBinder(getClient(), addition.binderId, addition.collectionItemId)
-        : addCardToPlannedBinder(getClient(), addition.binderId, addition.cardId),
+        : addCardToPlannedBinder(getClient(), addition.binderId, addition.cardId, addition.variant),
     onSuccess: succeeded,
     onError: (error) => reportFailure('Could not add it to the binder', error),
     onSettled: (_data, _error, addition) => invalidateBinder(queryClient, keys, addition.binderId),
@@ -1067,11 +1069,19 @@ export function useAddDeckEntry() {
       deckId,
       cardId,
       quantity,
+      variant,
     }: {
       deckId: number;
       cardId: string;
       quantity: number;
-    }) => addDeckEntry(getClient(), deckId, { card_id: cardId, required_quantity: quantity }),
+      /** The finish a planned deck asks for; any, without it. */
+      variant?: Variant | null;
+    }) =>
+      addDeckEntry(getClient(), deckId, {
+        card_id: cardId,
+        required_quantity: quantity,
+        ...(variant ? { variant } : {}),
+      }),
     onSuccess: (deck) => queryClient.setQueryData(keys.deck(deck.id), deck),
     onError: (error) =>
       error instanceof ConflictError

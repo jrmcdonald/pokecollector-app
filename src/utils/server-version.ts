@@ -10,6 +10,8 @@
 export const FEATURE_VERSIONS = {
   /** `binder_id` on a scan job. */
   'scan-filing': '1.66.17',
+  /** `variant` on a planned binder's or deck's cards. */
+  'planned-finish': '1.67.1',
 } as const;
 export type VersionedFeature = keyof typeof FEATURE_VERSIONS;
 

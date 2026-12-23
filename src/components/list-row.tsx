@@ -9,6 +9,8 @@ import { ThemedText } from './themed-text';
 type Props = {
   title: string;
   subtitle?: string;
+  /** How many lines the subtitle may take before it is cut short. */
+  subtitleLines?: number;
   /** Before the text: an image, avatar or color swatch. */
   leading?: ReactNode;
   /** After the text, before the chevron: a figure or a badge. */
@@ -35,6 +37,7 @@ type Props = {
 export function ListRow({
   title,
   subtitle,
+  subtitleLines = 1,
   leading,
   trailing,
   footer,
@@ -77,7 +80,7 @@ export function ListRow({
               {title}
             </ThemedText>
             {subtitle ? (
-              <ThemedText variant="caption" color="textSecondary" numberOfLines={1}>
+              <ThemedText variant="caption" color="textSecondary" numberOfLines={subtitleLines}>
                 {subtitle}
               </ThemedText>
             ) : null}

@@ -583,6 +583,8 @@ export function candidatesOf(item: Pick<ScanItem, 'matches'>): ScanMatch[] {
 export const DeckEntrySchema = z.looseObject({
   id: z.number(),
   card_id: z.string(),
+  /** The finish the deck asks for; null is any. Since 1.67.1 a card can be listed once for each. */
+  variant: z.string().nullish(),
   required_quantity: z.number(),
   owned_quantity: z.number().nullish(),
   /** Copies the deck still needs that are not owned, or are reserved by another deck. */

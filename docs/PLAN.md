@@ -639,7 +639,7 @@ endpoints that already exist.
   3. `GET /api/decks/{id}` is the preview: every card, its picture, and what
      is already owned. Nothing has touched the collection yet.
   4. `POST /api/collection/bulk-add` with every copy, Near Mint, each card's
-     usual variant.
+     usual variant, or the finish a planned deck asks for.
   5. `POST /api/decks/{id}/convert-to-real`, which reserves those copies,
      making it a "Real Deck". If upstream refuses, the deck stays planned.
 - [x] **Options on confirm:** add everything and make it a Real Deck; keep
@@ -647,6 +647,8 @@ endpoints that already exist.
       planned deck can be added to the collection later from its page.
 - [x] **A Decks screen** (More → Decks) to list and open decks, with each
       card's copies and what is missing.
+- [x] **One finish of a card** (upstream 1.67.1) in a planned deck or binder:
+      adding a card asks which, any finish first, and the row says it.
 
 **Done when:** choosing a prebuilt deck, or pasting a list, adds its cards to
 the collection and creates a Real Deck of them, in a handful of requests.

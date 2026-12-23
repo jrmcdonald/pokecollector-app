@@ -235,15 +235,19 @@ export function addCollectionItemToBinder(
   });
 }
 
-/** Plans a card in a planned ("wishlist") binder, owned or not. */
+/**
+ * Plans a card in a planned ("wishlist") binder, owned or not. `variant` asks
+ * for one finish (1.67.1); without it any will do.
+ */
 export function addCardToPlannedBinder(
   client: PokeCollectorClient,
   binderId: number,
   cardId: string,
+  variant: Variant | null = null,
 ): Promise<unknown> {
   return client.request(`/api/binders/${binderId}/cards`, {
     method: 'POST',
-    query: { card_id: cardId, required_quantity: 1 },
+    query: { card_id: cardId, required_quantity: 1, ...(variant ? { variant } : {}) },
   });
 }
 
@@ -556,7 +560,8 @@ export function importDeckCsv(
 export function addDeckEntry(
   client: PokeCollectorClient,
   deckId: number,
-  entry: { card_id: string; required_quantity: number },
+  /** `variant` asks for one finish (1.67.1); without it any will do. */
+  entry: { card_id: string; required_quantity: number; variant?: Variant },
 ): Promise<Deck> {
   return client.request(`/api/decks/${deckId}/entries`, {
     method: 'POST',

@@ -464,6 +464,8 @@ export function buildFixtures(origin: string) {
       const list = inSet.map((c, n) =>
         binderCard(c, n, {
           owned: ownedIds.has(c.id),
+          // One card planned in a particular finish; the rest in any.
+          variant: c.id === 'sv3pt5-004_en' ? 'Reverse Holo' : null,
           required_quantity: 1,
           owned_quantity: Math.min(1, ownedQuantity(c.id)),
           missing_quantity: ownedIds.has(c.id) ? 0 : 1,
@@ -505,11 +507,17 @@ export function buildFixtures(origin: string) {
 
   // A planned deck with some cards missing, and a Real Deck, whose copies are
   // all reserved. Short lists: the screens are the same for sixty cards.
-  const deckEntry = (n: number, id: string, required: number): DeckEntry => {
+  const deckEntry = (
+    n: number,
+    id: string,
+    required: number,
+    variant: string | null = null,
+  ): DeckEntry => {
     const owned = ownedQuantity(id);
     return {
       id: 700 + n,
       card_id: id,
+      variant,
       required_quantity: required,
       owned_quantity: owned,
       shortage: Math.max(required - owned, 0),
@@ -526,10 +534,12 @@ export function buildFixtures(origin: string) {
       color: '#8A4FD8',
       entries: [
         deckEntry(1, 'sv4-124_en', 3),
+        // The same card in one finish, and in any (upstream 1.67.1).
+        deckEntry(7, 'sv3pt5-006_en', 1, 'Holo'),
+        deckEntry(9, 'sv3pt5-006_en', 1),
         deckEntry(2, 'sv2-231_en', 4),
         deckEntry(3, 'sv1-063_en', 4),
         deckEntry(4, 'sv3pt5-004_en', 2),
-        deckEntry(7, 'sv3pt5-006_en', 2),
       ],
     },
     {

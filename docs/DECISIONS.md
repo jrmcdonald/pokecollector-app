@@ -1859,3 +1859,25 @@ a collection binder or Real Deck as they are added.
 - **One refresh at the end of "Add all",** as before. The list filed into is
   also dropped from the binder and deck indexes, since a Real Deck's
   `updated_at` does not change when a scan is filed.
+
+## 2026-12-23 — Planning a card in one finish
+
+Upstream 1.67.1 (Git-Romer/pokecollector#532) lets a planned binder or deck
+ask for a finish.
+
+- **Asked after the card is picked,** in the action sheet the app already uses
+  for "Which copy?": Any finish first, then the four variants. Any finish is
+  sent as no `variant` at all, which is what upstream means by it.
+- **Planned lists only.** A collection binder and a Real Deck hold owned
+  copies, which have their finish already. Adding a set's cards at once stays
+  any finish, and so does a deck list's import.
+- **All four finishes are offered,** not only those the catalogue lists for
+  the card: upstream accepts any of them for any card.
+- **Rows go by the entry's id.** A card can now be listed once per finish. Keys
+  and edits already used the entry id, and counts already added up; what did
+  not tell the rows apart was their words. So a row says its finish, one for
+  any finish says "Any finish" when the same card is also listed for another,
+  and the edit steppers carry it in their VoiceOver names.
+- **"Add all to the collection"** adds the finish the deck asks for, where it
+  used to add the card's usual one, which the deck would then not have counted.
+- **Not asked before 1.67.1,** which would ignore the answer.

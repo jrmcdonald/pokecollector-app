@@ -229,6 +229,8 @@ final class WalkthroughTests: XCTestCase {
     go(button(startingWith: "Decks"), to: button(startingWith: "Lost Box"), "Decks")
     capture("decks")
     go(button(startingWith: "Lost Box"), to: button(startingWith: "Roaring Moon ex"), "Deck")
+    // One card listed in two finishes is two rows, each saying which.
+    wait(for: button(startingWith: "Charizard ex, MEW 006, Holo"), "A card wanted in one finish")
     capture("deck")
     // Editing: a stepper for each card's copies. Nothing is changed, so the
     // fake server needs no edit routes.

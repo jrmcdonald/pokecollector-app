@@ -18,10 +18,13 @@ export { SAVE_DELAY_MS } from './editable-card-row';
 export function DeckEntryRow({
   deck,
   entry,
+  finish = entry.variant,
   selection,
 }: {
   deck: Pick<Deck, 'binder_type'>;
   entry: DeckEntry;
+  /** The finish the deck asks for, in words (see `finishNamer`). */
+  finish?: string | null;
   /** Choosing cards to take out together: a tap toggles the row. */
   selection?: { selected: boolean; onToggle(): void };
 }) {
@@ -32,7 +35,9 @@ export function DeckEntryRow({
   return (
     <ListRow
       title={card.name}
-      subtitle={[code, copies].filter(Boolean).join(' · ')}
+      subtitle={[code, finish, copies].filter(Boolean).join(' · ')}
+      // A finish must not push the copies out of sight.
+      subtitleLines={2}
       leading={<CardImage card={card} size="small" style={styles.image} />}
       trailing={
         missing > 0 ? (
@@ -41,7 +46,13 @@ export function DeckEntryRow({
           </ThemedText>
         ) : null
       }
-      accessibilityLabel={[card.name, code, copies, missing > 0 ? `${missing} missing` : null]
+      accessibilityLabel={[
+        card.name,
+        code,
+        finish,
+        copies,
+        missing > 0 ? `${missing} missing` : null,
+      ]
         .filter(Boolean)
         .join(', ')}
       checked={selection?.selected}
@@ -58,19 +69,23 @@ export function DeckEntryRow({
 export function EditableDeckEntryRow({
   deck,
   entry,
+  finish = entry.variant,
   disabled = false,
   onChange,
 }: {
   deck: Pick<Deck, 'binder_type'>;
   entry: DeckEntry;
+  finish?: string | null;
   disabled?: boolean;
   onChange(quantity: number): void;
 }) {
   const missing = entryMissing(deck, entry);
+  const name = entry.card?.name ?? entry.card_id;
   return (
     <EditableCardRow
       card={{ ...(entry.card ?? { name: entry.card_id }), id: entry.card_id }}
-      detail={[entryCode(entry), missing > 0 ? `${missing} missing` : null]}
+      controlLabel={finish ? `${name}, ${finish}` : name}
+      detail={[entryCode(entry), finish, missing > 0 ? `${missing} missing` : null]}
       quantity={entry.required_quantity}
       disabled={disabled}
       onChange={onChange}

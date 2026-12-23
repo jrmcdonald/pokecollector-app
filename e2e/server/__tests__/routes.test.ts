@@ -184,6 +184,10 @@ describe('fake PokeCollector', () => {
     expect(decks.every((d) => !d.entries)).toBe(true);
     const [planned, real] = decks.map((d) => DeckSchema.parse(json(get(`/api/decks/${d.id}`))));
     expect(planned?.entries?.some((e) => (e.shortage ?? 0) > 0)).toBe(true);
+    // One card twice, told apart by its finish and the entry's own id.
+    const charizard = planned?.entries?.filter((e) => e.card_id === 'sv3pt5-006_en') ?? [];
+    expect(charizard.map((e) => e.variant)).toEqual(['Holo', null]);
+    expect(new Set(planned?.entries?.map((e) => e.id)).size).toBe(planned?.entries?.length);
     expect(real?.missing_copy_count).toBe(0);
     expect(get('/api/decks/999').status).toBe(404);
   });

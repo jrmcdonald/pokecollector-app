@@ -1846,7 +1846,7 @@ a collection binder or Real Deck as they are added.
   `binder_allocation`, by its count. A card that was not filed, or not wholly,
   reads "Added · not filed: …" and never as a failure, and one notice at the
   end says so for the run. When the answer to an add was lost, the row says
-  "Already added" and nothing about filing.
+  "Already added or skipped" and nothing about filing.
 - **The version is asked, not guessed.** A server before 1.66.17 ignores
   `binder_id`, so the control is hidden there (`GET /api/health`, once a day),
   and if a job comes back without its binder the app says so.

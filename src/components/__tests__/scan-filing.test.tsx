@@ -29,10 +29,15 @@ jest.mock('expo-router', () => ({
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context'),
+  useSafeAreaInsets: () => ({ top: 59, right: 0, bottom: 34, left: 0 }),
+}));
+let mockCamera = false;
 jest.mock('react-native-vision-camera', () => ({
   Camera: () => null,
-  // No camera: the screen that scans from the library.
-  useCameraDevice: () => undefined,
+  // Without a camera: the screen that scans from the library.
+  useCameraDevice: () => (mockCamera ? { id: 'back' } : undefined),
   useCameraPermission: () => ({ hasPermission: true, canRequestPermission: false }),
   usePhotoOutput: () => ({}),
 }));
@@ -79,6 +84,7 @@ let queryClient: QueryClient;
 beforeEach(() => {
   jest.clearAllMocks();
   mockVersion = '1.67.1';
+  mockCamera = false;
   const shown = currentToast();
   if (shown) dismissToast(shown.id);
   queryClient = new QueryClient({
@@ -155,6 +161,19 @@ describe('sending a batch', () => {
     await send();
     await waitFor(() => expect(mockPush).toHaveBeenCalled());
     expect(form().has('binder_id')).toBe(false);
+  });
+
+  it('is on the camera in batch mode only', async () => {
+    mockCamera = true;
+    await render(withQueries(<Scan />));
+    await screen.findByRole('button', { name: 'Take the photo' });
+    expect(screen.queryByRole('button', { name: /^File into/ })).toBeNull();
+
+    await userEvent.press(screen.getByRole('radio', { name: /^Batch/ }));
+    expect(await screen.findByRole('button', { name: 'File into: None' })).toBeTruthy();
+
+    await userEvent.press(screen.getByRole('radio', { name: /^One card/ }));
+    expect(screen.queryByRole('button', { name: /^File into/ })).toBeNull();
   });
 
   it('offers nothing on a server that would ignore it', async () => {

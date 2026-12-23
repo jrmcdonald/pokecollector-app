@@ -540,6 +540,13 @@ The app:
       library" sends the chosen photos straight off as a batch. Library
       photos are shrunk but not cropped: nothing lined them up with the guide.
 
+- [x] **File into a binder or Real Deck** (upstream 1.66.17). "File into:
+      None" under the mode switch in batch mode, above "Scan N cards" in the
+      tray and above "Scan photos from your library", offers the collection
+      binders and Real Decks. The review says "Filing into Trade binder",
+      for a batch started on the web too, and each added card says whether
+      it was filed. Hidden on an older server.
+
 **Done when:** thirty cards can be photographed in a minute or two, sent as
 one job, and added after a review that is mostly one tap each.
 

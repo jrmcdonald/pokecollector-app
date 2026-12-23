@@ -9,6 +9,7 @@
 import { buildFixtures, PASSWORD, USER, USERNAME } from './fixtures.ts';
 import { avatarPlaceholder, cardPlaceholder } from './png.ts';
 
+export const SERVER_VERSION = '1.67.1';
 export const TOKEN = 'fake-session-token';
 
 export type Reply =
@@ -59,6 +60,9 @@ export function createRouter(origin: string) {
 
     if (method === 'GET' && path === '/api/auth/mode')
       return ok({ multi_user: true, locked: false });
+    // The version the app is pinned to: what it offers depends on it.
+    if (method === 'GET' && path === '/api/health')
+      return ok({ status: 'ok', version: SERVER_VERSION, features: ['idempotency-v1'] });
     if (method === 'POST' && path === '/api/auth/login') {
       const form = new URLSearchParams(request.body);
       if (form.get('username') !== USERNAME || form.get('password') !== PASSWORD) {

@@ -2,6 +2,7 @@
 import { itemState, type BatchChoice, type BatchPick, type BatchProgress } from '@/api/batch';
 import type { ScanItem } from '@/api/schemas';
 import type { CardImageFields } from '@/utils/images';
+import { filingLine, type Filing } from '@/utils/scan-filing';
 
 /** A picked card's name, code and images, whichever way it was picked. */
 export function pickCard(pick: BatchPick): CardImageFields & { name: string; code: string } {
@@ -62,11 +63,16 @@ export function describeRow(
   item: ScanItem,
   choice: BatchChoice,
   outcome: RowOutcome,
+  /** What became of the added copies, for a batch filed into a binder or deck. */
+  filing?: Filing,
 ): { title: string; detail: string } {
   const state = itemState(item);
   const picked = choice.pick ? pickCard(choice.pick) : null;
   if (state === 'handled') {
-    if (outcome === 'added' && picked) return { title: picked.name, detail: 'Added' };
+    if (outcome === 'added' && picked) {
+      const detail = filing ? `Added · ${filingLine(filing)}` : 'Added';
+      return { title: picked.name, detail };
+    }
     if (outcome === 'skipped') return { title: photoName(item), detail: 'Skipped' };
     return { title: photoName(item), detail: 'Already added or skipped' };
   }

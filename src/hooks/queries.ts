@@ -74,13 +74,14 @@ import {
   type NewProduct,
   type ProductChanges,
 } from '@/api/endpoints';
-import { ApiError, ConflictError } from '@/api/errors';
+import { ApiError, ConflictError, NotFoundError, ValidationError } from '@/api/errors';
 import { removalConflict } from '@/api/removal';
 import type {
   BinderCards,
   CollectionItem,
   Deck,
   Product,
+  ScanDestination,
   ScanItem,
   ScanJob,
   WishlistItem,
@@ -881,6 +882,30 @@ export function useUpdateScanItem() {
 }
 
 /**
+ * After a batch's cards were filed: drops its binder or deck from the indexes
+ * of which lists hold which cards, so each is read again. Upstream's
+ * `updated_at` does not move when a scan is filed, so the deck index would
+ * otherwise think nothing had changed. The rest is `useInvalidateOwnership`'s.
+ */
+export function useForgetFiled() {
+  const queryClient = useQueryClient();
+  const { keys } = useKeys();
+  return (binderId: number) => {
+    const others = (index: { id: number }[] | undefined) =>
+      index?.filter((list) => list.id !== binderId);
+    queryClient.setQueryData(keys.binderContents, others);
+    queryClient.setQueryData(keys.deckContents, others);
+    return queryClient.invalidateQueries({ queryKey: keys.deckContents });
+  };
+}
+
+export interface NewBatch {
+  photos: File[];
+  /** Where its cards are to be filed, or null for the collection alone. */
+  destination: ScanDestination | null;
+}
+
+/**
  * Sends a batch of photos as one job. The phone keeps its copies for the
  * review's thumbnails; upstream's are only fetched when one is opened.
  */
@@ -888,13 +913,35 @@ export function useStartBatch() {
   const queryClient = useQueryClient();
   const { cacheId, getClient, keys } = useKeys();
   return useMutation({
-    mutationFn: async (photos: File[]) => {
-      const job = await createScanJob(getClient(), photos);
+    mutationFn: async ({ photos, destination }: NewBatch) => {
+      // The key and the binder go together, the same on every resend.
+      const job = await createScanJob(getClient(), photos, { binderId: destination?.id ?? null });
       if (cacheId) await keepBatchPhotos(cacheId, job.id, photos);
       return job;
     },
-    onError: (error) => reportFailure('Could not send the photos', error),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.scanJobs }),
+    onError: (error, { destination }) => {
+      if (destination && (error instanceof NotFoundError || error instanceof ValidationError)) {
+        // Deleted, or changed into a planned list, since it was chosen.
+        queryClient.invalidateQueries({ queryKey: keys.binders });
+        showToast({
+          kind: 'error',
+          title: `Can’t file into ${destination.name}`,
+          message: 'It is gone or has changed. Choose another, then scan again.',
+        });
+        return;
+      }
+      reportFailure('Could not send the photos', error);
+    },
+    onSuccess: (job, { destination }) => {
+      if (destination && job.binder?.id !== destination.id) {
+        showToast({
+          kind: 'info',
+          title: `Not filing into ${destination.name}`,
+          message: 'The server did not take it. The cards will go to the collection only.',
+        });
+      }
+      return queryClient.invalidateQueries({ queryKey: keys.scanJobs });
+    },
   });
 }
 

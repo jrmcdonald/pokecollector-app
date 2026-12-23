@@ -17,6 +17,7 @@ import {
   DeckSchema,
   DecksSchema,
   ImportResultSchema,
+  HealthSchema,
   PriceHistorySchema,
   PrintingDetailTagsSchema,
   PrintingEffectOptionsSchema,
@@ -43,6 +44,7 @@ import {
   type Card,
   type CardSet,
   type Checklist,
+  type ResolveAndAdd,
   type ScanItem,
   type ScanJob,
   type CollectionItem,
@@ -202,6 +204,12 @@ export function getSetChecklist(client: PokeCollectorClient, setId: string): Pro
   });
 }
 
+/** The server's own version, "1.67.1"; null when it does not say. */
+export async function getServerVersion(client: PokeCollectorClient): Promise<string | null> {
+  const health = await client.requestAnonymous('/api/health', { schema: HealthSchema });
+  return health.version ?? null;
+}
+
 /** Binders and decks together; the screens filter decks out. */
 export function getBinders(client: PokeCollectorClient): Promise<Binder[]> {
   return client.request('/api/binders/', { schema: BindersSchema });
@@ -214,15 +222,16 @@ export function getBinderCards(
   return client.request(`/api/binders/${binderId}/cards`, { schema: BinderCardsSchema });
 }
 
-/** Puts one owned copy (an exact collection entry) into a collection binder. */
+/** Puts owned copies of one exact collection entry into a collection binder. */
 export function addCollectionItemToBinder(
   client: PokeCollectorClient,
   binderId: number,
   collectionItemId: number,
+  quantity = 1,
 ): Promise<unknown> {
   return client.request(`/api/binders/${binderId}/collection-items`, {
     method: 'POST',
-    query: { collection_item_id: collectionItemId, quantity: 1 },
+    query: { collection_item_id: collectionItemId, quantity },
   });
 }
 
@@ -334,11 +343,25 @@ export function deleteCollectionPhoto(
 export function createScanJob(
   client: PokeCollectorClient,
   photos: readonly Blob[],
-  /** The same photos sent again are the same job: upstream keys it on their bytes. */
-  idempotencyKey: string = newIdempotencyKey(),
+  {
+    binderId = null,
+    idempotencyKey = newIdempotencyKey(),
+  }: {
+    /**
+     * The collection binder or Real Deck to file the cards into (1.66.17).
+     * Ignored by an older server: the job's `binder` says whether it took.
+     */
+    binderId?: number | null;
+    /**
+     * The same photos, for the same binder, sent again are the same job:
+     * upstream keys it on both.
+     */
+    idempotencyKey?: string;
+  } = {},
 ): Promise<ScanJob> {
   const form = new FormData();
   for (const photo of photos) form.append('files', photo);
+  if (binderId !== null) form.append('binder_id', String(binderId));
   return client.request('/api/cards/recognize/jobs', {
     method: 'POST',
     form,
@@ -369,7 +392,7 @@ export function resolveAndAddScan(
   jobId: number,
   itemId: number,
   add: NewCollectionItem & { confirmedCardId: string; lang: string },
-): Promise<unknown> {
+): Promise<ResolveAndAdd> {
   const { confirmedCardId, ...item } = add;
   return client.request(`/api/cards/recognize/jobs/${jobId}/items/${itemId}/resolve-and-add`, {
     method: 'POST',

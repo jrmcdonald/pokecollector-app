@@ -17,6 +17,7 @@ import type { ScanMatch } from '@/api/schemas';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { TrayButton, TraySheet, type TrayPhoto } from '@/components/scan/batch-tray';
+import { FileInto } from '@/components/scan/file-into';
 import { GuideOverlay } from '@/components/scan/guide-overlay';
 import { LookupResult } from '@/components/scan/lookup-result';
 import { ReviewEntry } from '@/components/scan/review-entry';
@@ -28,6 +29,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useAddFromScan, useIsOnline, useScanJobs, useStartBatch } from '@/hooks/queries';
 import { useAutoCapture } from '@/hooks/use-auto-capture';
+import { useScanDestination } from '@/hooks/use-scan-destination';
 import { useScanFlow } from '@/hooks/use-scan-flow';
 import { minTapTarget, radius, spacing, useColors } from '@/theme';
 import type { AutoStatus } from '@/utils/card-detect';
@@ -51,7 +53,8 @@ const MODES = [
  * Or a batch: photograph a stack of cards, one photo each, or choose photos
  * from the library, then send them all as one job and review them together
  * (`/scans/[id]`). Batches not finished wait in the scan inbox, which this
- * tab links to.
+ * tab links to. A batch can be filed into a binder or Real Deck as its cards
+ * are added, chosen before it is sent.
  *
  * Or a look-up: the same single scan, but the match opens what the card is
  * worth and whether it is owned, and nothing is added unless asked. For a
@@ -106,6 +109,7 @@ function NoCamera({
   const online = useIsOnline();
   const jobs = useScanJobs({ subscribed: focused });
   const startBatch = useStartBatch();
+  const filing = useScanDestination({ enabled: focused });
   const [picking, setPicking] = useState(false);
 
   async function scanFromLibrary() {
@@ -114,10 +118,15 @@ function NoCamera({
       const { files, failed } = await photosFromLibrary(MAX_BATCH_PHOTOS);
       if (failed > 0) showToast({ kind: 'error', title: couldNotRead(failed) });
       if (files.length === 0) return;
-      startBatch.mutate(files, {
-        onSuccess: (job) =>
-          router.push({ pathname: '/scans/[id]', params: { id: String(job.id) } }),
-      });
+      startBatch.mutate(
+        { photos: files, destination: filing.destination },
+        {
+          onSuccess: (job) => {
+            filing.clear();
+            router.push({ pathname: '/scans/[id]', params: { id: String(job.id) } });
+          },
+        },
+      );
     } finally {
       setPicking(false);
     }
@@ -128,6 +137,15 @@ function NoCamera({
       <SafeAreaView style={styles.fill}>
         <EmptyState title={title} message={message} action={action} />
         <View style={styles.inbox}>
+          {filing.available ? (
+            <FileInto
+              wide
+              destination={filing.destination}
+              busy={filing.busy}
+              disabled={picking || startBatch.isPending}
+              onPress={filing.choose}
+            />
+          ) : null}
           <Button
             title="Scan photos from your library"
             variant="secondary"
@@ -183,6 +201,10 @@ function Scanner() {
   const guide = frame?.guide ?? null;
   const batch = mode === 'batch';
   const lookup = mode === 'lookup';
+  // Asked about only in batch mode: a single scan stays as it is.
+  const filing = useScanDestination({ enabled: focused && batch });
+  /** Where the controls at the top end, so the hint never sits under them. */
+  const [controlsBottom, setControlsBottom] = useState(0);
 
   function setMode(next: Mode) {
     setModeState(next);
@@ -291,11 +313,12 @@ function Scanner() {
     if (tray.length === 0 || startBatch.isPending) return;
     setTrayOpen(false);
     startBatch.mutate(
-      tray.map((photo) => new File(photo.uri)),
+      { photos: tray.map((photo) => new File(photo.uri)), destination: filing.destination },
       {
         onSuccess: (job) => {
           // The photos have moved to the job's folder; the tray is empty.
           setTray([]);
+          filing.clear();
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
             () => undefined,
           );
@@ -400,65 +423,84 @@ function Scanner() {
         <SafeAreaView edges={['bottom']} style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <View style={styles.fill} pointerEvents="box-none">
             <SafeAreaView edges={['top']} style={styles.top} pointerEvents="box-none">
-              <View style={styles.topRow} pointerEvents="box-none">
-                {state.step === 'camera' ? (
-                  <View style={styles.mode}>
-                    <Segmented<Mode>
-                      label="Scan mode"
-                      options={MODES}
-                      value={mode}
-                      onChange={setMode}
+              <View
+                pointerEvents="box-none"
+                onLayout={(e) =>
+                  setControlsBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)
+                }>
+                <View style={styles.topRow} pointerEvents="box-none">
+                  {state.step === 'camera' ? (
+                    <View style={styles.mode}>
+                      <Segmented<Mode>
+                        label="Scan mode"
+                        options={MODES}
+                        value={mode}
+                        onChange={setMode}
+                      />
+                    </View>
+                  ) : (
+                    <View />
+                  )}
+                  <View style={styles.toggles}>
+                    <Pressable
+                      accessibilityRole="switch"
+                      accessibilityLabel="Auto-capture"
+                      accessibilityHint="Takes the photo once a card sits still in the frame"
+                      accessibilityState={{ checked: auto }}
+                      onPress={() => setAuto((a) => !a)}
+                      style={[
+                        styles.autoPill,
+                        {
+                          backgroundColor: auto ? colors.accent : colors.surface,
+                          borderColor: auto ? colors.accent : colors.outline,
+                        },
+                      ]}>
+                      {/* A word, as iOS's own camera labels its auto modes: no symbol says "auto". */}
+                      <ThemedText
+                        variant="label"
+                        numberOfLines={1}
+                        style={{ color: auto ? colors.onAccent : colors.text }}>
+                        Auto
+                      </ThemedText>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="switch"
+                      accessibilityLabel="Torch"
+                      accessibilityState={{ checked: torch }}
+                      onPress={() => setTorch((t) => !t)}
+                      style={[
+                        styles.round,
+                        {
+                          backgroundColor: torch ? colors.accent : colors.surface,
+                          borderColor: torch ? colors.accent : colors.outline,
+                        },
+                      ]}>
+                      <Icon
+                        name={torch ? 'flashlight.on.fill' : 'flashlight.off.fill'}
+                        size={18}
+                        color={torch ? 'onAccent' : 'text'}
+                      />
+                    </Pressable>
+                  </View>
+                </View>
+                {state.step === 'camera' && batch && filing.available ? (
+                  <View style={styles.fileInto} pointerEvents="box-none">
+                    <FileInto
+                      destination={filing.destination}
+                      busy={filing.busy}
+                      disabled={startBatch.isPending}
+                      onPress={filing.choose}
                     />
                   </View>
-                ) : (
-                  <View />
-                )}
-                <View style={styles.toggles}>
-                  <Pressable
-                    accessibilityRole="switch"
-                    accessibilityLabel="Auto-capture"
-                    accessibilityHint="Takes the photo once a card sits still in the frame"
-                    accessibilityState={{ checked: auto }}
-                    onPress={() => setAuto((a) => !a)}
-                    style={[
-                      styles.autoPill,
-                      {
-                        backgroundColor: auto ? colors.accent : colors.surface,
-                        borderColor: auto ? colors.accent : colors.outline,
-                      },
-                    ]}>
-                    {/* A word, as iOS's own camera labels its auto modes: no symbol says "auto". */}
-                    <ThemedText
-                      variant="label"
-                      numberOfLines={1}
-                      style={{ color: auto ? colors.onAccent : colors.text }}>
-                      Auto
-                    </ThemedText>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="switch"
-                    accessibilityLabel="Torch"
-                    accessibilityState={{ checked: torch }}
-                    onPress={() => setTorch((t) => !t)}
-                    style={[
-                      styles.round,
-                      {
-                        backgroundColor: torch ? colors.accent : colors.surface,
-                        borderColor: torch ? colors.accent : colors.outline,
-                      },
-                    ]}>
-                    <Icon
-                      name={torch ? 'flashlight.on.fill' : 'flashlight.off.fill'}
-                      size={18}
-                      color={torch ? 'onAccent' : 'text'}
-                    />
-                  </Pressable>
-                </View>
+                ) : null}
               </View>
               {state.step === 'camera' && guide ? (
                 <ThemedText
                   variant="label"
-                  style={[styles.hint, { top: guide.y - 34 - spacing.sm }]}
+                  style={[
+                    styles.hint,
+                    { top: Math.max(guide.y - 34 - spacing.sm, controlsBottom) },
+                  ]}
                   accessibilityLiveRegion="polite">
                   {hintFor(mode, online, trayFull, auto ? autoCapture.status : null)}
                 </ThemedText>
@@ -647,6 +689,17 @@ function Scanner() {
         sending={startBatch.isPending}
         canSend={online}
         adding={picking}
+        fileInto={
+          filing.available ? (
+            <FileInto
+              wide
+              destination={filing.destination}
+              busy={filing.busy}
+              disabled={startBatch.isPending}
+              onPress={filing.choose}
+            />
+          ) : null
+        }
         onAdd={addFromLibrary}
         onRemove={removeFromTray}
         onClear={clearTray}
@@ -694,6 +747,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
   },
+  fileInto: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   pill: {
     borderWidth: 1,
     borderRadius: radius.md,
@@ -720,7 +774,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  inbox: { alignItems: 'center', padding: spacing.md },
+  inbox: { alignItems: 'center', gap: spacing.sm, padding: spacing.md },
   bottom: {
     position: 'absolute',
     left: 0,

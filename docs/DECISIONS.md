@@ -1831,3 +1831,31 @@ diff is additive and broke nothing.
 - **Not taken up:** `GET /api/collection/unfiled-summary` (Collection already
   works out what is in no binder or deck on the phone), and the artwork
   recheck routes, which are for administrators.
+
+## 2026-12-23 — Filing a batch of scans into a binder or Real Deck
+
+Upstream 1.66.17 (Git-Romer/pokecollector#505) files a scan job's cards into
+a collection binder or Real Deck as they are added.
+
+- **Batch mode only.** A single scan stays two taps. "File into: None" sits
+  under the mode switch, away from the shutter, where it would have shrunk
+  the guide.
+- **None again after each batch.** The next stack should not follow the last
+  one into a binder because nobody looked.
+- **Filed only if the server says so.** Every row's words come from
+  `binder_allocation`, by its count. A card that was not filed, or not wholly,
+  reads "Added · not filed: …" and never as a failure, and one notice at the
+  end says so for the run. When the answer to an add was lost, the row says
+  "Already added" and nothing about filing.
+- **The version is asked, not guessed.** A server before 1.66.17 ignores
+  `binder_id`, so the control is hidden there (`GET /api/health`, once a day),
+  and if a job comes back without its binder the app says so.
+- **"Search instead" cards** are added by `POST /api/collection/`, which skips
+  upstream's filing. For a collection binder the app then files the exact copy
+  it just added: one extra request, for those cards only. That request is not
+  idempotent, so with no answer it is never repeated, and the row says to check
+  the binder. For a Real Deck they are not filed, and the row says so: a deck
+  takes any spare copy, not the one just scanned.
+- **One refresh at the end of "Add all",** as before. The list filed into is
+  also dropped from the binder and deck indexes, since a Real Deck's
+  `updated_at` does not change when a scan is filed.

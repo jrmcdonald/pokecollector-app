@@ -691,6 +691,8 @@ export function buildFixtures(origin: string) {
     next_retry_at: null,
     created_at: '2026-09-28T13:05:00',
     expires_at: '2026-10-12T13:05:00',
+    // Its cards are filed as they are added; the review says where.
+    binder: { id: 2, name: 'Trade binder', binder_type: 'collection' },
   };
   const scanJob = (id: number): ScanJob | null =>
     id === scanJobSummary.id ? { ...scanJobSummary, items: scanItems } : null;

@@ -2,6 +2,9 @@
  * The fake server's answers, parsed with the app's own schemas: if the app
  * would reject them, the simulator tests would fail for the wrong reason.
  */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
 import {
   ArtistChecklistSchema,
   ArtistIndexSchema,
@@ -14,6 +17,7 @@ import {
   DashboardSchema,
   DeckSchema,
   DecksSchema,
+  HealthSchema,
   PriceHistorySchema,
   PrintingDetailTagsSchema,
   PRODUCT_TYPES,
@@ -70,6 +74,13 @@ describe('fake PokeCollector', () => {
     expect(login('wrong').status).toBe(401);
     expect(get('/api/dashboard/', false).status).toBe(401);
     expect(AuthModeSchema.parse(json(get('/api/auth/mode', false))).multi_user).toBe(true);
+  });
+
+  it('says it is the version the app is pinned to', () => {
+    const { version } = HealthSchema.parse(json(get('/api/health', false)));
+    expect(existsSync(join(__dirname, `../../../openapi/pokecollector-${version}.json`))).toBe(
+      true,
+    );
   });
 
   it('answers every screen in shapes the app accepts', () => {
@@ -158,6 +169,7 @@ describe('fake PokeCollector', () => {
     const { jobs } = ScanJobListSchema.parse(json(get('/api/cards/recognize/jobs')));
     expect(jobs).toHaveLength(1);
     const job = ScanJobSchema.parse(json(get(`/api/cards/recognize/jobs/${jobs[0]?.id}`)));
+    expect(job.binder?.name).toBe('Trade binder');
     // Nothing still being read: the review screenshot must not change with timing.
     expect(batchProgress(job)).toMatchObject({ reading: 0, ready: 3, unmatched: 1, failed: 1 });
     for (const item of job.items ?? []) {

@@ -25,6 +25,7 @@ export function pickCard(pick: BatchPick): CardImageFields & { name: string; cod
     images_small: card.images_small ?? null,
     images_large: card.images_large ?? null,
     custom_image_url: card.custom_image_url ?? null,
+    is_custom: card.is_custom ?? null,
   };
 }
 

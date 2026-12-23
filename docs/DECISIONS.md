@@ -1812,3 +1812,22 @@ wishlist or a binder, in one atomic request.
 - **Blocked is all or nothing.** A 409 `set_selection_blocked` names the
   cards (from the checklist) and keeps them chosen. A 404 means a server
   before 1.65.0: Select is hidden for a day, as for the artist pages.
+
+## 2026-12-23 — Upstream 1.67.1
+
+The addon's Dockerfile pins 1.67.1, so the app is typed against it and
+`openapi/` holds its spec in place of 1.66.1's, exported from the released
+image (the digest the addon pins) with `scripts/export-openapi.sh`. The type
+diff is additive and broke nothing.
+
+- **Two notes in `API.md` were wrong by now.** The 60-a-minute limit is per
+  client IP and exact URL path, and is enforced since 1.66.8. Since 1.66.4
+  the image proxy wants the login for a card made by hand (`is_custom`), so
+  the app sends it for those, and keeps the copy on disk per account. Such a
+  card normally carries its picture in `images_small`, so this was rarely, if
+  ever, seen to fail.
+- **Being frugal still matters.** Separate budgets per path make a 429 less
+  likely, not a request free: the server is a Home Assistant box.
+- **Not taken up:** `GET /api/collection/unfiled-summary` (Collection already
+  works out what is in no binder or deck on the phone), and the artwork
+  recheck routes, which are for administrators.

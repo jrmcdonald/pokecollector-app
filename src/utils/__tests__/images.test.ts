@@ -40,6 +40,20 @@ describe('cardImageSource', () => {
     });
   });
 
+  it('sends the login for a card made by hand, which only some accounts may see', () => {
+    const card = { id: 'custom-1', is_custom: true, custom_image_url: 'https://example.com/a.png' };
+    expect(cardImageSource(card, 'small', { ...proxy, token: 'jwt', scope: 'acct' })).toEqual({
+      uri: 'https://pc.example.com/api/images/card/custom-1/small',
+      headers: { ...proxy.headers, Authorization: 'Bearer jwt' },
+      cacheKey: 'custom-card-acct-https://pc.example.com/api/images/card/custom-1/small',
+    });
+    // A catalogue card's needs no login, so none is sent.
+    const catalogue = { ...card, is_custom: false };
+    expect(
+      cardImageSource(catalogue, 'small', { ...proxy, token: 'jwt', scope: 'acct' })?.headers,
+    ).toEqual(proxy.headers);
+  });
+
   it('returns null when there is no image at all', () => {
     expect(cardImageSource({ id: 'x' }, 'small', proxy)).toBeNull();
   });

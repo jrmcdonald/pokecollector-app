@@ -6,8 +6,8 @@ pinned upstream version, in `openapi/`, from which `src/api/generated.ts` is
 generated. This file records what the app relies on and anything the spec does
 not say.
 
-Pinned upstream version: **1.66.1** (match `ha-addons/pokecollector/Dockerfile`).
-The addon's Dockerfile pins **1.66.1** too (backend and frontend images, by
+Pinned upstream version: **1.67.1** (match `ha-addons/pokecollector/Dockerfile`).
+The addon's Dockerfile pins **1.67.1** too (backend and frontend images, by
 tag and digest), so the app is typed against what runs. A server can still be
 older, between an addon update and its restart or on someone else's install,
 so every feature from after 1.56.0 hides itself, or does without, on an
@@ -177,8 +177,12 @@ decides, because it needs no login. See `PLAN.md` §2.0.
   without sending `lifecycle_status` leaves the product in `review`.
   `cardmarket_url` must be an `https://www.cardmarket.com/<lang>/Pokemon/Products/…`
   page.
-- **Rate limits.** 60 requests a minute per client IP on everything (slowapi),
-  answered with 429 and `{ "error": "Rate limit exceeded: ..." }`. Login has
+- **Rate limits.** 60 requests a minute per client IP **and exact URL path**
+  (slowapi), answered with 429 and `{ "error": "Rate limit exceeded: ..." }`.
+  The query string is not part of the path, so every search shares one
+  budget, while two cards' pages have one each. Before 1.66.8 slowapi could
+  not see routes on included routers, which is nearly all of them, and did not
+  limit them. Login has
   its own 5-a-minute limit, answered with 429 and `{ "detail": "Too many login
 attempts. Try again in 1 minute." }`. Behind the tunnel all external clients
   share one IP.
@@ -262,9 +266,13 @@ purchase_date, active_quantity, initial_quantity, linked_at }`, and since
   signed with a key the backend no longer has. The client logs in again once.
 - **Card images.** `images_small` and `images_large` on a card are full
   TCGdex CDN URLs (`https://assets.tcgdex.net/.../low.webp` and `high.webp`).
-  `GET /api/images/card/{id}/{small|large}` proxies and caches them, needs no
-  JWT, but is behind Access and counts against the rate limit, so the app uses
-  it only for custom cards.
+  `GET /api/images/card/{id}/{small|large}` proxies and caches them, behind
+  Access, so the app uses it only for a card whose one picture is
+  `custom_image_url`. It needs no JWT for a catalogue card. Since 1.66.4 it
+  does for a manually created one (`is_custom`), unless its owner shows it in
+  a public binder, and answers 404 to an account that may not see it; the app
+  sends the login for those. A manually created card normally has its picture
+  in `images_small` and `images_large`, so this is rare.
 - **Holo identity fields (1.56.0).** `GET /api/cards/{id}` now carries
   `tcg_card_id` (`sv1-025`, the id without its language), and collection
   payloads' `CardBase` carry `lang`. The app does not need either yet: its

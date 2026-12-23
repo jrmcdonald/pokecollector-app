@@ -2,10 +2,9 @@
  * Where a card's image comes from.
  *
  * The API already returns full TCGdex CDN URLs (`.../low.webp`, `.../high.webp`)
- * for every catalogue card. Those need no credentials and, more importantly,
- * do not count against the backend's 60 requests a minute. Only custom cards
- * without a TCGdex image go through PokeCollector's image proxy, which is
- * behind Access and so needs the service token headers.
+ * for every catalogue card. Those need no credentials and cost the backend no
+ * request. Only cards without a TCGdex image go through PokeCollector's image
+ * proxy, which is behind Access and so needs the service token headers.
  */
 import type { ImageSource } from 'expo-image';
 
@@ -14,6 +13,8 @@ export interface CardImageFields {
   images_small?: string | null;
   images_large?: string | null;
   custom_image_url?: string | null;
+  /** A card made by hand in PokeCollector, not one from the catalogue. */
+  is_custom?: boolean | null;
   /** For the placeholder of a card with no picture: Energy gets its own. */
   supertype?: string | null;
 }
@@ -25,10 +26,19 @@ export function hasCatalogueImage(card: CardImageFields): boolean {
   return !!(card.images_small || card.images_large || card.custom_image_url);
 }
 
+/** The server an image comes from, and the account asking, when signed in. */
+export interface ImageProxy {
+  baseUrl: string;
+  headers: Record<string, string>;
+  token?: string | null;
+  /** The account's cache id, for pictures only that account may see. */
+  scope?: string;
+}
+
 export function cardImageSource(
   card: CardImageFields,
   size: ImageSize,
-  proxy: { baseUrl: string; headers: Record<string, string> },
+  proxy: ImageProxy,
 ): ImageSource | null {
   const direct = size === 'small' ? card.images_small : card.images_large;
   const other = size === 'small' ? card.images_large : card.images_small;
@@ -37,6 +47,15 @@ export function cardImageSource(
 
   if (card.custom_image_url) {
     const uri = `${proxy.baseUrl}/api/images/card/${encodeURIComponent(card.id)}/${size}`;
+    // Since 1.66.4 a card made by hand shows only to those who may see it, so
+    // it wants the login, and its copy on disk belongs to this account.
+    if (card.is_custom && proxy.token) {
+      return {
+        uri,
+        headers: { ...proxy.headers, Authorization: `Bearer ${proxy.token}` },
+        cacheKey: `custom-card-${proxy.scope}-${uri}`,
+      };
+    }
     return { uri, headers: proxy.headers, cacheKey: uri };
   }
   return null;

@@ -1314,7 +1314,11 @@ export interface paths {
     get?: never;
     /**
      * Update Card Custom Image
-     * @description Set or clear a manual image URL for API cards that have no TCGdex image yet.
+     * @description Set or clear a manual image fallback for a catalogue card.
+     *
+     *     A trainer edits only their own fallback, which no other account sees. The
+     *     installation-wide fallback stays available through ``scope="shared"`` and
+     *     requires an administrator.
      */
     put: operations['update_card_custom_image_api_cards__card_id__custom_image_put'];
     post?: never;
@@ -1518,8 +1522,8 @@ export interface paths {
      * Get Collection Offline Manifest
      * @description Full owner-scoped snapshot and original artwork URLs for device downloads.
      *
-     *     No ownership or private photo bytes are stored in HTTP caches. Artwork uses
-     *     the existing public image proxy; missing artwork is explicitly identified.
+     *     Private originals use the authenticated image proxy and account-scoped device
+     *     storage, never shared HTTP caches. Missing artwork is explicitly identified.
      *     This read-only endpoint does not download anything onto the server or device.
      */
     get: operations['get_collection_offline_manifest_api_collection_offline_manifest_get'];
@@ -1613,6 +1617,30 @@ export interface paths {
      * @description Get collection statistics.
      */
     get: operations['get_collection_stats_api_collection_stats_summary_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/collection/unfiled-summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Collection Unfiled Summary
+     * @description Copies in collection rows with no allocation to a physical Card List.
+     *
+     *     Matches the collection filter's "Not in a physical list" option: a row is
+     *     filed when at least one of its copies is assigned to a binder or Real Deck.
+     *     Planned binders and decks reserve nothing, so they never count as filing.
+     */
+    get: operations['get_collection_unfiled_summary_api_collection_unfiled_summary_get'];
     put?: never;
     post?: never;
     delete?: never;
@@ -2025,6 +2053,26 @@ export interface paths {
     };
     /** Health Check */
     get: operations['health_check_api_health_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/images/card-override/{override_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Card Override Image
+     * @description Serve personal artwork only to its authenticated owner, before cache reads.
+     */
+    get: operations['get_card_override_image_api_images_card_override__override_id__get'];
     put?: never;
     post?: never;
     delete?: never;
@@ -3027,6 +3075,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/sync/artwork-recheck': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Trigger Artwork Recheck
+     * @description Recheck set artwork now. Body: {"setIds": [...], "limit": 40}. Admin only.
+     */
+    post: operations['trigger_artwork_recheck_api_sync_artwork_recheck_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/sync/artwork-status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Artwork Status
+     * @description Artwork sweep status: artwork gaps, due sets and last run. Admin only.
+     */
+    get: operations['get_artwork_status_api_sync_artwork_status_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/sync/prices': {
     parameters: {
       query?: never;
@@ -3072,7 +3160,7 @@ export interface paths {
     put?: never;
     /**
      * Reschedule Full Sync
-     * @description Reschedule the full sync job. Body: {"interval_days": 5}
+     * @description Reschedule the full sync job. Body: {"interval_days": <allowed days>}
      */
     post: operations['reschedule_full_sync_api_sync_reschedule_full_post'];
     delete?: never;
@@ -3092,7 +3180,7 @@ export interface paths {
     put?: never;
     /**
      * Reschedule Price Sync
-     * @description Reschedule the price sync job. Body: {"interval_minutes": 30}
+     * @description Reschedule the price sync job. Body: {"interval_minutes": <allowed minutes>}
      */
     post: operations['reschedule_price_sync_api_sync_reschedule_prices_post'];
     delete?: never;
@@ -3331,6 +3419,8 @@ export interface components {
     };
     /** Body_enqueue_scan_job_api_cards_recognize_jobs_post */
     Body_enqueue_scan_job_api_cards_recognize_jobs_post: {
+      /** Binder Id */
+      binder_id?: string | null;
       /** Files */
       files: string[];
       /** Individual Positions */
@@ -3449,8 +3539,12 @@ export interface components {
       card_effect?: string | null;
       /** Cardmarket Products */
       cardmarket_products?: unknown[] | null;
+      /** Custom Image Proxy Url */
+      custom_image_proxy_url?: string | null;
       /** Custom Image Url */
       custom_image_url?: string | null;
+      /** Custom Image Url Override */
+      custom_image_url_override?: string | null;
       /** Custom Owner Id */
       custom_owner_id?: number | null;
       /** Custom Owner Username */
@@ -3627,6 +3721,12 @@ export interface components {
     CardCustomImageUpdate: {
       /** Custom Image Url */
       custom_image_url?: string | null;
+      /**
+       * Scope
+       * @default user
+       * @enum {string}
+       */
+      scope: 'user' | 'shared';
     };
     /** CardWithSet */
     CardWithSet: {
@@ -3640,8 +3740,12 @@ export interface components {
       card_effect?: string | null;
       /** Cardmarket Products */
       cardmarket_products?: unknown[] | null;
+      /** Custom Image Proxy Url */
+      custom_image_proxy_url?: string | null;
       /** Custom Image Url */
       custom_image_url?: string | null;
+      /** Custom Image Url Override */
+      custom_image_url_override?: string | null;
       /** Custom Owner Id */
       custom_owner_id?: number | null;
       /** Custom Owner Username */
@@ -4062,6 +4166,7 @@ export interface components {
        * @default 1
        */
       required_quantity: number;
+      variant?: components['schemas']['CollectionVariant'] | null;
     };
     /** DeckEntryResponse */
     DeckEntryResponse: {
@@ -4108,6 +4213,7 @@ export interface components {
        * @default 0
        */
       shortage: number;
+      variant?: components['schemas']['CollectionVariant'] | null;
     };
     /** DeckEntryUpdate */
     DeckEntryUpdate: {
@@ -5050,6 +5156,10 @@ export interface components {
     };
     /** ResolveAndAddScanItemResponse */
     ResolveAndAddScanItemResponse: {
+      /** Binder Allocation */
+      binder_allocation?: {
+        [key: string]: unknown;
+      } | null;
       collection_item: components['schemas']['CollectionItemResponse'];
       /** Item */
       item: {
@@ -5108,6 +5218,12 @@ export interface components {
       card_id: string;
       /** Collection Item Id */
       collection_item_id?: number | null;
+      /**
+       * Quantity
+       * @default 1
+       */
+      quantity: number;
+      variant?: components['schemas']['CollectionVariant'] | null;
     };
     /** SetBase */
     SetBase: {
@@ -6495,6 +6611,7 @@ export interface operations {
       query: {
         card_id: string;
         required_quantity?: number;
+        variant?: components['schemas']['CollectionVariant'] | null;
       };
       header?: never;
       path: {
@@ -8349,6 +8466,26 @@ export interface operations {
       };
     };
   };
+  get_collection_unfiled_summary_api_collection_unfiled_summary_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': unknown;
+        };
+      };
+    };
+  };
   get_user_collection_api_collection_user__user_id__get: {
     parameters: {
       query?: never;
@@ -9172,6 +9309,37 @@ export interface operations {
         };
         content: {
           'application/json': unknown;
+        };
+      };
+    };
+  };
+  get_card_override_image_api_images_card_override__override_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        override_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
         };
       };
     };
@@ -10968,6 +11136,61 @@ export interface operations {
     };
   };
   trigger_sync_api_sync__post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': unknown;
+        };
+      };
+    };
+  };
+  trigger_artwork_recheck_api_sync_artwork_recheck_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': {
+          [key: string]: unknown;
+        } | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  get_artwork_status_api_sync_artwork_status_get: {
     parameters: {
       query?: never;
       header?: never;

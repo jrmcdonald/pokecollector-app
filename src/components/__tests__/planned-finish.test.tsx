@@ -209,6 +209,16 @@ describe('the same card in two finishes', () => {
     expect(mockRequest.mock.calls.some(([path]) => path === '/api/decks/9/entries/71')).toBe(false);
   });
 
+  it('keeps the price on a line of its own, so a long finish cannot cut it off', async () => {
+    binder.cards = [{ ...binder.cards[0]!, price_market: 23.5 }];
+    await render(withQueries(<BinderDetail />));
+    expect(
+      await screen.findByRole('button', { name: 'Charizard ex, missing, Reverse Holo, €23.50' }),
+    ).toBeTruthy();
+    expect(screen.getByText('Reverse Holo')).toBeTruthy();
+    expect(screen.getByText('€23.50')).toBeTruthy();
+  });
+
   it('changes only the row changed, in a binder', async () => {
     await render(withQueries(<BinderDetail />));
     expect(await screen.findByRole('button', { name: /Charizard ex.*Reverse Holo/ })).toBeTruthy();

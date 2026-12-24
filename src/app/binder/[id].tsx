@@ -190,9 +190,8 @@ export default function BinderDetail() {
               <CardTile
                 layout={columns === 1 ? 'row' : 'tile'}
                 card={card}
-                detail={[planned ? finishOf(card) : card.variant, formatPrice(card.price_market)]
-                  .filter(Boolean)
-                  .join(' · ')}
+                finish={planned ? finishOf(card) : card.variant}
+                detail={formatPrice(card.price_market)}
                 quantity={
                   card.required_quantity && card.required_quantity > 1 ? card.required_quantity : 0
                 }

@@ -13,6 +13,11 @@ type Props = {
   card: CardImageFields & { name: string };
   /** The line under the name: a price, a set, a variant. */
   detail?: string;
+  /**
+   * The card's finish, on a line of its own above `detail`: a tile three to a
+   * row is too narrow for "Reverse Holo" and a price side by side.
+   */
+  finish?: string | null;
   /** What VoiceOver reads for `detail`, when that is not the same words. */
   detailLabel?: string;
   /** How many are owned. Shown as a badge from two up: one is the normal case. */
@@ -48,6 +53,7 @@ export type TileAction = { name: string; label: string; destructive?: boolean; o
 export function CardTile({
   card,
   detail,
+  finish,
   detailLabel = detail,
   quantity = 0,
   quantityNoun = 'owned',
@@ -60,7 +66,7 @@ export function CardTile({
 }: Props) {
   const colors = useColors();
   const href = { pathname: '/card/[id]', params: { id: card.id } } as const;
-  const label = `${card.name}${quantity > 0 ? `, ${quantity} ${quantityNoun}` : missing ? ', missing' : ''}${detailLabel ? `, ${detailLabel}` : ''}`;
+  const label = `${card.name}${quantity > 0 ? `, ${quantity} ${quantityNoun}` : missing ? ', missing' : ''}${finish ? `, ${finish}` : ''}${detailLabel ? `, ${detailLabel}` : ''}`;
 
   async function showActions() {
     const index = await pick(
@@ -108,6 +114,11 @@ export function CardTile({
               would cover the card. Nothing is cut short; the row grows. */}
           <View style={styles.rowText}>
             <ThemedText variant="label">{card.name}</ThemedText>
+            {finish ? (
+              <ThemedText variant="caption" color="textSecondary">
+                {finish}
+              </ThemedText>
+            ) : null}
             {detail ? (
               <ThemedText variant="figureSmall" color="textSecondary">
                 {detail}
@@ -152,6 +163,11 @@ export function CardTile({
           <ThemedText variant="label" numberOfLines={2} style={styles.name}>
             {card.name}
           </ThemedText>
+          {finish ? (
+            <ThemedText variant="caption" color="textSecondary" numberOfLines={2}>
+              {finish}
+            </ThemedText>
+          ) : null}
           {detail ? (
             <ThemedText variant="figureSmall" color="textSecondary" numberOfLines={1}>
               {detail}

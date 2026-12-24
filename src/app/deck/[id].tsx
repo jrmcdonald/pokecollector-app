@@ -3,7 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, RefreshControl, StyleSheet, View } from 'react-native';
 
-import type { Deck } from '@/api/schemas';
+import type { Deck, SearchCard } from '@/api/schemas';
 import { Button } from '@/components/button';
 import { CardPickerSheet } from '@/components/card-picker-sheet';
 import { DeckEntryRow, EditableDeckEntryRow } from '@/components/deck-entry-row';
@@ -20,6 +20,7 @@ import {
   useRenameDeck,
   useSetDeckEntryQuantity,
 } from '@/hooks/queries';
+import { useAskFinish } from '@/hooks/use-ask-finish';
 import { useBulkRemoval, useBulkRemovalAvailable } from '@/hooks/use-bulk-removal';
 import { useOwnerLabel } from '@/hooks/use-owner-label';
 import { useSelection } from '@/hooks/use-selection';
@@ -27,6 +28,7 @@ import { usePrefetchCardImages } from '@/hooks/use-prefetch-card-images';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { spacing, useColors } from '@/theme';
 import { deckSummary, isRealDeck } from '@/utils/decks';
+import { finishNamer } from '@/utils/finish';
 import { showToast } from '@/utils/toast';
 
 /**
@@ -53,6 +55,8 @@ export default function DeckDetail() {
   // copies are released, not removed. Hidden for a day after a 404.
   const canSelect = useBulkRemovalAvailable() && online && !isEditing;
   const entries = useMemo(() => data?.entries ?? [], [data]);
+  // The same card can be listed once per finish: rows go by the entry's id.
+  const finishOf = useMemo(() => finishNamer(entries, (e) => e.card_id), [entries]);
   const entryIds = useMemo(() => entries.map((e) => e.id), [entries]);
   const selection = useSelection(entryIds);
   const selecting = selection.active && canSelect;
@@ -129,12 +133,14 @@ export default function DeckDetail() {
               <EditableDeckEntryRow
                 deck={data}
                 entry={item}
+                finish={finishOf(item)}
                 onChange={(quantity) => setQuantity.mutate({ entryId: item.id, quantity })}
               />
             ) : (
               <DeckEntryRow
                 deck={data}
                 entry={item}
+                finish={finishOf(item)}
                 selection={
                   selecting
                     ? {
@@ -275,7 +281,10 @@ function EditHeader({ deck, onAdd }: { deck: Deck; onAdd(): void }) {
   );
 }
 
-/** Finds a card in the catalogue and puts one copy of it in the deck, or one more. */
+/**
+ * Finds a card in the catalogue and puts one copy of it in the deck, or one
+ * more. A planned deck asks which finish; a Real Deck reserves any spare copy.
+ */
 function AddCardSheet({
   deck,
   visible,
@@ -286,22 +295,27 @@ function AddCardSheet({
   onClose(): void;
 }) {
   const addEntry = useAddDeckEntry();
+  const askFinish = useAskFinish();
+  async function add(card: SearchCard) {
+    const finish = isRealDeck(deck) ? { variant: null } : await askFinish(card.name);
+    if (!finish) return;
+    addEntry.mutate(
+      { deckId: deck.id, cardId: card.id, quantity: 1, variant: finish.variant },
+      {
+        onSuccess: () => {
+          onClose();
+          const what = [card.name, finish.variant].filter(Boolean).join(', ');
+          showToast({ kind: 'success', title: `${what} added`, message: deck.name });
+        },
+      },
+    );
+  }
   return (
     <CardPickerSheet
       visible={visible}
       title={`Add to ${deck.name}`}
       onClose={onClose}
-      onPick={(card) =>
-        addEntry.mutate(
-          { deckId: deck.id, cardId: card.id, quantity: 1 },
-          {
-            onSuccess: () => {
-              onClose();
-              showToast({ kind: 'success', title: `${card.name} added`, message: deck.name });
-            },
-          },
-        )
-      }
+      onPick={add}
     />
   );
 }

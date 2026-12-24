@@ -570,7 +570,7 @@ function AddToBinder({
       list.map((b) => `${b.name} (${binderKind(b).toLowerCase()})`),
     );
     const binder = binderIndex === null ? undefined : list[binderIndex];
-    if (binder) await add.addCard(binder, card.id, entries);
+    if (binder) await add.addCard(binder, card, entries);
   }
 
   return (

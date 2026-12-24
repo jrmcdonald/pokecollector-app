@@ -45,6 +45,16 @@ describe('pickCard', () => {
       }),
     ).toMatchObject({ custom_image_url: url });
   });
+
+  it('keeps the personal artwork of a card picked from search', () => {
+    const path = '/api/images/card-override/ab12?v=1';
+    expect(
+      pickCard({
+        kind: 'search',
+        card: { id: 'x', name: 'Pikachu', custom_image_proxy_url: path },
+      }),
+    ).toMatchObject({ custom_image_proxy_url: path });
+  });
 });
 
 describe('copyLine', () => {

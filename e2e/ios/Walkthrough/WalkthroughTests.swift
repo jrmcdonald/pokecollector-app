@@ -156,6 +156,8 @@ final class WalkthroughTests: XCTestCase {
     go(
       app.buttons["Look up a card with the camera"],
       to: element(startingWith: "Camera access"), "Scan, from Search's camera button")
+    // Where a batch's cards would be filed: nowhere until chosen.
+    wait(for: app.buttons["File into: None"], "Scan's File into")
     capture("scan")
 
     // A batch sent earlier and left for later (see the fake server's
@@ -164,6 +166,7 @@ final class WalkthroughTests: XCTestCase {
     go(button(startingWith: "5 scanned cards to review"), to: button(startingWith: "6 photos"), "Scans to review")
     capture("scans")
     go(button(startingWith: "6 photos"), to: button(startingWith: "Photo 1, Pikachu"), "Scan review")
+    wait(for: element(startingWith: "Filing into Trade binder"), "Where the batch is filed")
     capture("scan-review")
     go(button(startingWith: "Photo 1, Pikachu"), to: app.buttons["Done"], "A scanned photo")
     capture("scan-photo")
@@ -226,6 +229,8 @@ final class WalkthroughTests: XCTestCase {
     go(button(startingWith: "Decks"), to: button(startingWith: "Lost Box"), "Decks")
     capture("decks")
     go(button(startingWith: "Lost Box"), to: button(startingWith: "Roaring Moon ex"), "Deck")
+    // One card listed in two finishes is two rows, each saying which.
+    wait(for: button(startingWith: "Charizard ex, MEW 006, Holo"), "A card wanted in one finish")
     capture("deck")
     // Editing: a stepper for each card's copies. Nothing is changed, so the
     // fake server needs no edit routes.

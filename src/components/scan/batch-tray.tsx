@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import type { ReactNode } from 'react';
 import { Alert, FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -58,6 +59,7 @@ export function TraySheet({
   sending,
   canSend,
   adding,
+  fileInto,
   onAdd,
   onRemove,
   onClear,
@@ -70,6 +72,8 @@ export function TraySheet({
   canSend: boolean;
   /** Photos from the library are being picked or shrunk. */
   adding: boolean;
+  /** Where the batch's cards go, above the button that sends them. */
+  fileInto?: ReactNode;
   onAdd(): void;
   onRemove(photo: TrayPhoto): void;
   onClear(): void;
@@ -142,6 +146,7 @@ export function TraySheet({
             )}
           />
           <View style={[styles.footer, { borderTopColor: colors.border }]}>
+            {fileInto}
             <Button
               title={n === 1 ? 'Scan 1 card' : `Scan ${n} cards`}
               busy={sending}

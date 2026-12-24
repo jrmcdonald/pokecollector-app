@@ -142,6 +142,15 @@ describe('Own photo', () => {
     alert.mockRestore();
   });
 
+  it('is not asked for when the account has its own artwork for the card', async () => {
+    card = { ...NO_PICTURE, custom_image_proxy_url: '/api/images/card-override/ab12?v=1' };
+    collection = [copy({ card })];
+    await render(withQueries(<CardDetail />));
+    expect((await screen.findAllByText('Pikachu')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /photo of your copy/ })).toBeNull();
+    expect(screen.queryByText(/No picture of this card yet/)).toBeNull();
+  });
+
   it('explains what to do for a card not owned', async () => {
     collection = [];
     await render(withQueries(<CardDetail />));

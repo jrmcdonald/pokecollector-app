@@ -112,6 +112,7 @@ describe('endpoints', () => {
     const form = calls[1]?.body as FormData;
     expect(form.getAll('files')).toHaveLength(3);
     expect(form.has('individual_positions')).toBe(false);
+    expect(form.has('binder_id')).toBe(false);
   });
 
   it('lists the scan inbox and dismisses an item with an empty choice', async () => {

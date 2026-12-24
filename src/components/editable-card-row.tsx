@@ -20,6 +20,7 @@ export const SAVE_DELAY_MS = 600;
 export function EditableCardRow({
   card,
   detail,
+  controlLabel = card.name,
   quantity,
   disabled = false,
   photoItemId,
@@ -28,6 +29,8 @@ export function EditableCardRow({
   card: Parameters<typeof CardImage>[0]['card'] & { name: string };
   /** Under the name: the set code, what is missing, the variant. */
   detail?: readonly (string | null | undefined)[];
+  /** What the stepper calls the card, when its name alone could mean two rows. */
+  controlLabel?: string;
   quantity: number;
   disabled?: boolean;
   photoItemId?: number | null;
@@ -84,14 +87,14 @@ export function EditableCardRow({
             {card.name}
           </ThemedText>
           {details.length > 0 ? (
-            <ThemedText variant="caption" color="textSecondary" numberOfLines={1}>
+            <ThemedText variant="caption" color="textSecondary" numberOfLines={2}>
               {details.join(' · ')}
             </ThemedText>
           ) : null}
         </View>
       </Pressable>
       <QuantityStepper
-        label={card.name}
+        label={controlLabel}
         value={value}
         onChange={change}
         min={0}

@@ -39,6 +39,8 @@ and quantity, and it's in your collection, usually in two taps.
 - **Batch mode.** Photograph a stack, then send them all as one job. Cards
   that have been read can be reviewed while the rest are still being read, and
   **Add all** adds them at a pace the server can handle.
+- **File as you scan.** Choose a binder or Real Deck for a batch, and each card
+  goes into it as it is added.
 - **From your photo library.** Already took the photos? Pick them from the
   library and they go off as a batch.
 - **Come back later.** Batches are kept on the server. Leave one half-reviewed
@@ -62,7 +64,7 @@ the collection, your wishlist or a binder.
 Some cards, such as McDonald's promos and trainer kit cards, have no picture
 in the catalogue. For a card like that you own, take a photo of your copy or
 pick one from your library. It shows wherever the card does, and only you see
-it.
+it. Artwork you set for a card in the web UI shows too.
 
 ### Sets, binders and the wishlist
 
@@ -76,7 +78,7 @@ it.
   checklist of every card, where you can show all, only the missing ones, or
   only the ones you own, and search by name or number.
 - **Binders** show what's in them, what's missing and what completing them
-  would cost.
+  would cost. A planned binder or deck can ask for one finish of a card.
 - **Wishlist** lists the cards you want with their prices. Swipe left or hold
   a card to remove it.
 - **Search** covers the whole card catalogue, not only your collection, and

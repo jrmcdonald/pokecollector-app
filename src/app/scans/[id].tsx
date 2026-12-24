@@ -10,7 +10,7 @@ import {
   type BatchChoice,
   type BatchProgress,
 } from '@/api/batch';
-import type { ScanItem } from '@/api/schemas';
+import type { ScanDestination, ScanItem } from '@/api/schemas';
 import { Button } from '@/components/button';
 import { ProgressBar } from '@/components/progress-bar';
 import { BatchItemSheet } from '@/components/scan/batch-item-sheet';
@@ -48,7 +48,14 @@ export default function ScanReview() {
   const { cacheId } = useKeys();
   const job = useScanJob(jobId);
   const pull = usePullToRefresh(() => job.refetch());
-  const batch = useBatchAdd(jobId);
+  // Kept once seen: upstream drops it from the job when the binder is deleted,
+  // and the cards then added are to be told apart from filed ones.
+  const [destination, setDestination] = useState<ScanDestination | null>(null);
+  const current = job.data?.binder;
+  if (current && (current.id !== destination?.id || current.name !== destination.name)) {
+    setDestination(current);
+  }
+  const batch = useBatchAdd(jobId, destination);
   const dismiss = useDismissScanItem();
   const retry = useRetryScanItem();
   const discard = useDiscardScanJob();
@@ -123,7 +130,9 @@ export default function ScanReview() {
                 tintColor={colors.textSecondary}
               />
             }
-            ListHeaderComponent={<Progress progress={progress} />}
+            ListHeaderComponent={
+              <Progress progress={progress} destination={destination} gone={!current} />
+            }
             renderItem={({ item }) => (
               <BatchRow
                 jobId={jobId}
@@ -132,6 +141,7 @@ export default function ScanReview() {
                 outcome={
                   batch.added.has(item.id) ? 'added' : skipped.has(item.id) ? 'skipped' : undefined
                 }
+                filing={batch.filings[item.id]}
                 failure={batch.failures[item.id]}
                 // The queue has taken its copy of the choices; changes now
                 // would not reach it.
@@ -203,13 +213,30 @@ export default function ScanReview() {
 }
 
 /** How far upstream has got, and what is left to do. */
-function Progress({ progress }: { progress: BatchProgress }) {
+function Progress({
+  progress,
+  destination,
+  gone,
+}: {
+  progress: BatchProgress;
+  /** The binder or Real Deck the cards are filed into as they are added. */
+  destination: ScanDestination | null;
+  /** It was there, and has been deleted since. */
+  gone: boolean;
+}) {
   const line = progressLine(progress);
   return (
     <View style={styles.progress}>
       <ThemedText variant="figureSmall" color="textSecondary" accessibilityLiveRegion="polite">
         {line}
       </ThemedText>
+      {destination ? (
+        <ThemedText variant="caption" color="textSecondary">
+          {gone
+            ? `${destination.name} is gone: cards go to the collection only`
+            : `Filing into ${destination.name}`}
+        </ThemedText>
+      ) : null}
       {progress.reading > 0 ? (
         <ProgressBar value={progress.read / Math.max(1, progress.total)} decorative />
       ) : null}

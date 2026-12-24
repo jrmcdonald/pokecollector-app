@@ -2,6 +2,9 @@
  * The fake server's answers, parsed with the app's own schemas: if the app
  * would reject them, the simulator tests would fail for the wrong reason.
  */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
 import {
   ArtistChecklistSchema,
   ArtistIndexSchema,
@@ -14,6 +17,7 @@ import {
   DashboardSchema,
   DeckSchema,
   DecksSchema,
+  HealthSchema,
   PriceHistorySchema,
   PrintingDetailTagsSchema,
   PRODUCT_TYPES,
@@ -72,6 +76,13 @@ describe('fake PokeCollector', () => {
     expect(AuthModeSchema.parse(json(get('/api/auth/mode', false))).multi_user).toBe(true);
   });
 
+  it('says it is the version the app is pinned to', () => {
+    const { version } = HealthSchema.parse(json(get('/api/health', false)));
+    expect(existsSync(join(__dirname, `../../../openapi/pokecollector-${version}.json`))).toBe(
+      true,
+    );
+  });
+
   it('answers every screen in shapes the app accepts', () => {
     UserSchema.parse(json(get('/api/auth/me')));
     const dashboard = DashboardSchema.parse(json(get('/api/dashboard/')));
@@ -104,6 +115,15 @@ describe('fake PokeCollector', () => {
     expect(search.data.map((c) => c.name)).toContain('Pikachu');
     const card = CardSchema.parse(json(get(`/api/cards/${encodeURIComponent('sv1-063_en')}`)));
     expect(card.name).toBe('Pikachu');
+  });
+
+  it('serves personal artwork to its owner only', () => {
+    const items = CollectionSchema.parse(json(get('/api/collection/')));
+    const own = items.find((i) => i.card?.custom_image_proxy_url)?.card;
+    expect(own?.images_small ?? own?.images_large).toBeNull();
+    const url = own?.custom_image_proxy_url ?? '';
+    expect(get(url)).toHaveProperty('png');
+    expect(get(url, false).status).toBe(401);
   });
 
   it('has artists, one partly owned, with a checklist that pages missing cards', () => {
@@ -158,6 +178,7 @@ describe('fake PokeCollector', () => {
     const { jobs } = ScanJobListSchema.parse(json(get('/api/cards/recognize/jobs')));
     expect(jobs).toHaveLength(1);
     const job = ScanJobSchema.parse(json(get(`/api/cards/recognize/jobs/${jobs[0]?.id}`)));
+    expect(job.binder?.name).toBe('Trade binder');
     // Nothing still being read: the review screenshot must not change with timing.
     expect(batchProgress(job)).toMatchObject({ reading: 0, ready: 3, unmatched: 1, failed: 1 });
     for (const item of job.items ?? []) {
@@ -172,6 +193,10 @@ describe('fake PokeCollector', () => {
     expect(decks.every((d) => !d.entries)).toBe(true);
     const [planned, real] = decks.map((d) => DeckSchema.parse(json(get(`/api/decks/${d.id}`))));
     expect(planned?.entries?.some((e) => (e.shortage ?? 0) > 0)).toBe(true);
+    // One card twice, told apart by its finish and the entry's own id.
+    const charizard = planned?.entries?.filter((e) => e.card_id === 'sv3pt5-006_en') ?? [];
+    expect(charizard.map((e) => e.variant)).toEqual(['Holo', null]);
+    expect(new Set(planned?.entries?.map((e) => e.id)).size).toBe(planned?.entries?.length);
     expect(real?.missing_copy_count).toBe(0);
     expect(get('/api/decks/999').status).toBe(404);
   });

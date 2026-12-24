@@ -22,7 +22,7 @@ import {
   importDeckCsv,
 } from './endpoints';
 import { ConflictError } from './errors';
-import type { BulkAddResult, Deck, DeckEntry } from './schemas';
+import { VARIANTS, type BulkAddResult, type Deck, type DeckEntry, type Variant } from './schemas';
 import { deckCsv, failedRows, type DeckLine } from '@/utils/decklist';
 import { defaultVariant } from '@/utils/variants';
 
@@ -78,12 +78,20 @@ export function langOf(cardId: string): string {
   return /_([a-z]{2}(?:-[a-z]{2})?)$/i.exec(cardId)?.[1] ?? 'en';
 }
 
-/** Every copy a deck lists, as collection adds: each card's usual variant, Near Mint. */
+/** The finish the deck asks for, when it is one the app knows. */
+function requiredVariant(entry: DeckEntry): Variant | undefined {
+  return VARIANTS.find((v) => v === entry.variant);
+}
+
+/**
+ * Every copy a deck lists, as collection adds, Near Mint: in the finish the
+ * deck asks for, or for any finish the card's usual variant.
+ */
 export function collectionAdds(entries: readonly DeckEntry[]) {
   return entries.map((entry) => ({
     card_id: entry.card_id,
     quantity: entry.required_quantity,
-    variant: entry.card ? defaultVariant(entry.card) : ('Normal' as const),
+    variant: requiredVariant(entry) ?? (entry.card ? defaultVariant(entry.card) : 'Normal'),
     condition: 'NM' as const,
     lang: langOf(entry.card_id),
   }));

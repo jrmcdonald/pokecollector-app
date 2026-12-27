@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.12.0](https://github.com/jrmcdonald/pokecollector-app/compare/v1.11.0...v1.12.0) (2026-12-27)
+
+
+### Features
+
+* file a batch of scans into a binder or Real Deck ([988af30](https://github.com/jrmcdonald/pokecollector-app/commit/988af305ce3cee913a70d3ea3b1a92c5ad875785))
+* plan a card in one finish in a planned binder or deck ([ce17e24](https://github.com/jrmcdonald/pokecollector-app/commit/ce17e2451ed73baad5e4e4d6d035ea388f29f5ad))
+* show your own artwork for cards with no picture ([dd16708](https://github.com/jrmcdonald/pokecollector-app/commit/dd16708a64eb5d8781182488b806a5b2bae886aa))
+
+
+### Bug fixes
+
+* show the price under a long finish in a binder ([89c8279](https://github.com/jrmcdonald/pokecollector-app/commit/89c827933296cb9508d923083be0f53b6cea7d92))
+
 ## [1.11.0](https://github.com/jrmcdonald/pokecollector-app/compare/v1.10.0...v1.11.0) (2026-12-10)
 
 

@@ -7,6 +7,7 @@ import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { minTapTarget, radius, spacing, useColors } from '@/theme';
 import { canReview, describeRow, photoName, pickCard, type RowOutcome } from '@/utils/batch-review';
+import type { Filing } from '@/utils/scan-filing';
 
 import { ScanPhoto } from './scan-photo';
 
@@ -22,6 +23,7 @@ export function BatchRow({
   item,
   choice,
   outcome,
+  filing,
   failure,
   onPress,
 }: {
@@ -29,13 +31,15 @@ export function BatchRow({
   item: ScanItem;
   choice: BatchChoice;
   outcome: RowOutcome;
+  /** Whether its copies went into the batch's binder or deck. */
+  filing?: Filing;
   /** Why the last "Add all" could not add this one. */
   failure?: string;
   onPress(): void;
 }) {
   const colors = useColors();
   const state = itemState(item);
-  const { title, detail } = describeRow(item, choice, outcome);
+  const { title, detail } = describeRow(item, choice, outcome, filing);
   const picked = choice.pick ? pickCard(choice.pick) : null;
   const handled = state === 'handled';
   const openable = canReview(item);

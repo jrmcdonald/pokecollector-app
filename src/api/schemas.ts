@@ -86,6 +86,12 @@ export const CardSchema = z.looseObject({
   artist: z.string().nullish(),
   images_small: z.string().nullish(),
   images_large: z.string().nullish(),
+  /**
+   * This account's own picture for a catalogue card (1.66.16): a path under
+   * `/api/images/card-override/`, for this account only. Null without one, and
+   * not on a binder's or deck's cards.
+   */
+  custom_image_proxy_url: z.string().nullish(),
   custom_image_url: z.string().nullish(),
   is_custom: z.boolean().nullish(),
   set_ref: SetRefSchema.nullish(),
@@ -257,6 +263,7 @@ const DashboardCardSchema = z.looseObject({
   name: z.string(),
   images_small: z.string().nullish(),
   images_large: z.string().nullish(),
+  custom_image_proxy_url: z.string().nullish(),
   custom_image_url: z.string().nullish(),
   quantity: z.number().nullish(),
   variant: z.string().nullish(),
@@ -509,6 +516,14 @@ export const ScanItemSchema = z.looseObject({
 });
 export type ScanItem = z.infer<typeof ScanItemSchema>;
 
+/** The binder or Real Deck a batch's cards are filed into as they are added (1.66.17). */
+export const ScanDestinationSchema = z.looseObject({
+  id: z.number(),
+  name: z.string(),
+  binder_type: z.string().nullish(),
+});
+export type ScanDestination = z.infer<typeof ScanDestinationSchema>;
+
 /**
  * A scan job and its progress counts (upstream's `job_progress`). Only the
  * single job's endpoint includes `items`; the list leaves them out.
@@ -527,6 +542,8 @@ export const ScanJobSchema = z.looseObject({
   next_retry_at: z.string().nullish(),
   created_at: z.string().nullish(),
   expires_at: z.string().nullish(),
+  /** Null with no destination, or once it is deleted; absent before 1.66.17. */
+  binder: ScanDestinationSchema.nullish(),
   items: z.array(ScanItemSchema).nullish(),
 });
 export type ScanJob = z.infer<typeof ScanJobSchema>;
@@ -534,10 +551,28 @@ export type ScanJob = z.infer<typeof ScanJobSchema>;
 /** The scan inbox: jobs with anything unresolved, newest first, at most 50. */
 export const ScanJobListSchema = z.looseObject({ jobs: z.array(ScanJobSchema) });
 
+/**
+ * How many of the copies just added went into the batch's binder or Real
+ * Deck (1.66.17). `reason` is null when all did, else `partial`,
+ * `no_unallocated_copies` or `list_unavailable`; a string, so a new one never
+ * makes a card that was added look like a failure.
+ */
+export const BinderAllocationSchema = z.looseObject({
+  binder_id: z.number().nullish(),
+  binder_name: z.string().nullish(),
+  requested: z.number().nullish(),
+  allocated: z.number().nullish(),
+  reason: z.string().nullish(),
+});
+export type BinderAllocation = z.infer<typeof BinderAllocationSchema>;
+
 export const ResolveAndAddSchema = z.looseObject({
   item: z.looseObject({ id: z.number() }),
   collection_item: CollectionItemSchema,
+  /** Null for a batch with no destination, or whose destination is deleted. */
+  binder_allocation: BinderAllocationSchema.nullish(),
 });
+export type ResolveAndAdd = z.infer<typeof ResolveAndAddSchema>;
 
 /** The usable candidates of a scanned item, best first as upstream ranks them. */
 export function candidatesOf(item: Pick<ScanItem, 'matches'>): ScanMatch[] {
@@ -555,6 +590,8 @@ export function candidatesOf(item: Pick<ScanItem, 'matches'>): ScanMatch[] {
 export const DeckEntrySchema = z.looseObject({
   id: z.number(),
   card_id: z.string(),
+  /** The finish the deck asks for; null is any. Since 1.67.1 a card can be listed once for each. */
+  variant: z.string().nullish(),
   required_quantity: z.number(),
   owned_quantity: z.number().nullish(),
   /** Copies the deck still needs that are not owned, or are reserved by another deck. */

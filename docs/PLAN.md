@@ -131,13 +131,13 @@ Differences from the first plan, all forced by the API:
 
 ### 2.2 Limits the app must live within
 
-| Limit                            | Where                | Consequence for the app                                                                                                                                                                                                                                                   |
-| -------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 60 requests/minute per client IP | backend (slowapi)    | Everything through the tunnel shares **one** IP, and so one budget, with any browser using the external name. Keep requests few: long `staleTime`, persisted cache, no speculative prefetch, images from TCGdex. On 429, back off with `Retry-After` and say so in the UI |
-| 5 login attempts/minute per IP   | backend              | Same sharing. Only one re-login may be in flight at a time; never retry a 401 from the login itself                                                                                                                                                                       |
-| ~100 s response timeout          | Cloudflare           | Synchronous `/api/cards/recognize` can run far longer (upstream allows 1000 s). Use the job endpoints and poll                                                                                                                                                            |
-| 100 MB request body              | Cloudflare free plan | Irrelevant for single photos; a 50-photo batch of cropped JPEGs is about 15 MB                                                                                                                                                                                            |
-| 7-day JWT                        | backend              | Re-login on 401, transparently                                                                                                                                                                                                                                            |
+| Limit                                         | Where                | Consequence for the app                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 60 requests/minute per client IP and URL path | backend (slowapi)    | Everything through the tunnel shares **one** IP, and so one budget per path (enforced since 1.66.8), with any browser using the external name. Keep requests few: long `staleTime`, persisted cache, no speculative prefetch, images from TCGdex. On 429, back off with `Retry-After` and say so in the UI |
+| 5 login attempts/minute per IP                | backend              | Same sharing. Only one re-login may be in flight at a time; never retry a 401 from the login itself                                                                                                                                                                                                        |
+| ~100 s response timeout                       | Cloudflare           | Synchronous `/api/cards/recognize` can run far longer (upstream allows 1000 s). Use the job endpoints and poll                                                                                                                                                                                             |
+| 100 MB request body                           | Cloudflare free plan | Irrelevant for single photos; a 50-photo batch of cropped JPEGs is about 15 MB                                                                                                                                                                                                                             |
+| 7-day JWT                                     | backend              | Re-login on 401, transparently                                                                                                                                                                                                                                                                             |
 
 ### 2.3 How failures look on the wire
 
@@ -337,7 +337,8 @@ bundle IDs: each new one uses one of the 10 App IDs a week.
 - [x] 429: no automatic retry storm; TanStack Query retries honour
       `retryAfter`, and mutations surface it.
 - [x] Image source helper: `card.images_small` / `images_large` when present
-      (TCGdex CDN, no auth); otherwise `/api/images/card/{id}/small|large` on the
+      (TCGdex CDN, no auth); otherwise the account's personal artwork
+      (upstream 1.66.16), then `/api/images/card/{id}/small|large`, on the
       active address with the Access headers; otherwise a placeholder.
 - [x] Primary and fallback addresses, chosen by probe and re-chosen on network
       changes (§2.0). Settings shows which is in use; Home shows only an
@@ -540,6 +541,13 @@ The app:
       library" sends the chosen photos straight off as a batch. Library
       photos are shrunk but not cropped: nothing lined them up with the guide.
 
+- [x] **File into a binder or Real Deck** (upstream 1.66.17). "File into:
+      None" under the mode switch in batch mode, above "Scan N cards" in the
+      tray and above "Scan photos from your library", offers the collection
+      binders and Real Decks. The review says "Filing into Trade binder",
+      for a batch started on the web too, and each added card says whether
+      it was filed. Hidden on an older server.
+
 **Done when:** thirty cards can be photographed in a minute or two, sent as
 one job, and added after a review that is mostly one tap each.
 
@@ -632,7 +640,7 @@ endpoints that already exist.
   3. `GET /api/decks/{id}` is the preview: every card, its picture, and what
      is already owned. Nothing has touched the collection yet.
   4. `POST /api/collection/bulk-add` with every copy, Near Mint, each card's
-     usual variant.
+     usual variant, or the finish a planned deck asks for.
   5. `POST /api/decks/{id}/convert-to-real`, which reserves those copies,
      making it a "Real Deck". If upstream refuses, the deck stays planned.
 - [x] **Options on confirm:** add everything and make it a Real Deck; keep
@@ -640,6 +648,8 @@ endpoints that already exist.
       planned deck can be added to the collection later from its page.
 - [x] **A Decks screen** (More → Decks) to list and open decks, with each
       card's copies and what is missing.
+- [x] **One finish of a card** (upstream 1.67.1) in a planned deck or binder:
+      adding a card asks which, any finish first, and the row says it.
 
 **Done when:** choosing a prebuilt deck, or pasting a list, adds its cards to
 the collection and creates a Real Deck of them, in a handful of requests.

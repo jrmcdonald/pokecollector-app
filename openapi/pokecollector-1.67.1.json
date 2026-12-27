@@ -355,6 +355,17 @@
       },
       "Body_enqueue_scan_job_api_cards_recognize_jobs_post": {
         "properties": {
+          "binder_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binder Id"
+          },
           "files": {
             "items": {
               "contentMediaType": "application/octet-stream",
@@ -719,6 +730,17 @@
             ],
             "title": "Cardmarket Products"
           },
+          "custom_image_proxy_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Image Proxy Url"
+          },
           "custom_image_url": {
             "anyOf": [
               {
@@ -729,6 +751,17 @@
               }
             ],
             "title": "Custom Image Url"
+          },
+          "custom_image_url_override": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Image Url Override"
           },
           "custom_owner_id": {
             "anyOf": [
@@ -1544,6 +1577,15 @@
               }
             ],
             "title": "Custom Image Url"
+          },
+          "scope": {
+            "default": "user",
+            "enum": [
+              "user",
+              "shared"
+            ],
+            "title": "Scope",
+            "type": "string"
           }
         },
         "title": "CardCustomImageUpdate",
@@ -1609,6 +1651,17 @@
             ],
             "title": "Cardmarket Products"
           },
+          "custom_image_proxy_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Image Proxy Url"
+          },
           "custom_image_url": {
             "anyOf": [
               {
@@ -1619,6 +1672,17 @@
               }
             ],
             "title": "Custom Image Url"
+          },
+          "custom_image_url_override": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Image Url Override"
           },
           "custom_owner_id": {
             "anyOf": [
@@ -3063,6 +3127,16 @@
             "minimum": 1.0,
             "title": "Required Quantity",
             "type": "integer"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CollectionVariant"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3143,6 +3217,16 @@
             "default": 0,
             "title": "Shortage",
             "type": "integer"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CollectionVariant"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -6035,6 +6119,18 @@
       },
       "ResolveAndAddScanItemResponse": {
         "properties": {
+          "binder_allocation": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binder Allocation"
+          },
           "collection_item": {
             "$ref": "#/components/schemas/CollectionItemResponse"
           },
@@ -6171,6 +6267,23 @@
               }
             ],
             "title": "Collection Item Id"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CollectionVariant"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -7405,7 +7518,7 @@
   "info": {
     "description": "Complete Pokemon TCG collection management system",
     "title": "Pokemon TCG Collection API",
-    "version": "1.66.1"
+    "version": "1.67.1"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -8834,6 +8947,22 @@
               "default": 1,
               "title": "Required Quantity",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "variant",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CollectionVariant"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Variant"
             }
           }
         ],
@@ -11325,7 +11454,7 @@
     },
     "/api/cards/{card_id}/custom-image": {
       "put": {
-        "description": "Set or clear a manual image URL for API cards that have no TCGdex image yet.",
+        "description": "Set or clear a manual image fallback for a catalogue card.\n\nA trainer edits only their own fallback, which no other account sees. The\ninstallation-wide fallback stays available through ``scope=\"shared\"`` and\nrequires an administrator.",
         "operationId": "update_card_custom_image_api_cards__card_id__custom_image_put",
         "parameters": [
           {
@@ -11956,7 +12085,7 @@
     },
     "/api/collection/offline-manifest": {
       "get": {
-        "description": "Full owner-scoped snapshot and original artwork URLs for device downloads.\n\nNo ownership or private photo bytes are stored in HTTP caches. Artwork uses\nthe existing public image proxy; missing artwork is explicitly identified.\nThis read-only endpoint does not download anything onto the server or device.",
+        "description": "Full owner-scoped snapshot and original artwork URLs for device downloads.\n\nPrivate originals use the authenticated image proxy and account-scoped device\nstorage, never shared HTTP caches. Missing artwork is explicitly identified.\nThis read-only endpoint does not download anything onto the server or device.",
         "operationId": "get_collection_offline_manifest_api_collection_offline_manifest_get",
         "responses": {
           "200": {
@@ -12318,6 +12447,31 @@
           }
         ],
         "summary": "Get Collection Stats",
+        "tags": [
+          "collection"
+        ]
+      }
+    },
+    "/api/collection/unfiled-summary": {
+      "get": {
+        "description": "Copies in collection rows with no allocation to a physical Card List.\n\nMatches the collection filter's \"Not in a physical list\" option: a row is\nfiled when at least one of its copies is assigned to a binder or Real Deck.\nPlanned binders and decks reserve nothing, so they never count as filing.",
+        "operationId": "get_collection_unfiled_summary_api_collection_unfiled_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Collection Unfiled Summary",
         "tags": [
           "collection"
         ]
@@ -13672,6 +13826,52 @@
         "summary": "Health Check"
       }
     },
+    "/api/images/card-override/{override_id}": {
+      "get": {
+        "description": "Serve personal artwork only to its authenticated owner, before cache reads.",
+        "operationId": "get_card_override_image_api_images_card_override__override_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "override_id",
+            "required": true,
+            "schema": {
+              "title": "Override Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Card Override Image",
+        "tags": [
+          "images"
+        ]
+      }
+    },
     "/api/images/card/{card_id}/fingerprint": {
       "get": {
         "description": "Identify the exact official large-image bytes served by the image proxy.",
@@ -13756,6 +13956,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "summary": "Get Card Image",
         "tags": [
           "images"
@@ -16659,6 +16864,84 @@
         ]
       }
     },
+    "/api/sync/artwork-recheck": {
+      "post": {
+        "description": "Recheck set artwork now. Body: {\"setIds\": [...], \"limit\": 40}. Admin only.",
+        "operationId": "trigger_artwork_recheck_api_sync_artwork_recheck_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Trigger Artwork Recheck",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/sync/artwork-status": {
+      "get": {
+        "description": "Artwork sweep status: artwork gaps, due sets and last run. Admin only.",
+        "operationId": "get_artwork_status_api_sync_artwork_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Artwork Status",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
     "/api/sync/prices": {
       "post": {
         "operationId": "trigger_price_sync_api_sync_prices_post",
@@ -16709,7 +16992,7 @@
     },
     "/api/sync/reschedule-full": {
       "post": {
-        "description": "Reschedule the full sync job. Body: {\"interval_days\": 5}",
+        "description": "Reschedule the full sync job. Body: {\"interval_days\": <allowed days>}",
         "operationId": "reschedule_full_sync_api_sync_reschedule_full_post",
         "requestBody": {
           "content": {
@@ -16756,7 +17039,7 @@
     },
     "/api/sync/reschedule-prices": {
       "post": {
-        "description": "Reschedule the price sync job. Body: {\"interval_minutes\": 30}",
+        "description": "Reschedule the price sync job. Body: {\"interval_minutes\": <allowed minutes>}",
         "operationId": "reschedule_price_sync_api_sync_reschedule_prices_post",
         "requestBody": {
           "content": {

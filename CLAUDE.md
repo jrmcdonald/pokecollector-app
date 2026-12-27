@@ -90,7 +90,8 @@ SideStore source (`scripts/release/`) to the GitHub release.
 - Anything that talks to the server takes its origin from the client
   (`client.activeBaseUrl`), never from the credentials directly: the active
   address changes between primary and fallback.
-- Be frugal with requests. The backend allows 60 a minute per client IP, and
+- Be frugal with requests. The backend allows 60 a minute per client IP and
+  exact URL path, and
   every client behind the Cloudflare tunnel shares one IP. Prefer long
   `staleTime`s and the persisted cache, never per-tile requests, and load card
   images from the TCGdex URLs the API returns.

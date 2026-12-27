@@ -105,6 +105,20 @@ describe('collectionAdds', () => {
     ]);
   });
 
+  it('adds the finish the deck asks for, each finish of a card by itself', () => {
+    const [entry] = DECK.entries ?? [];
+    const adds = collectionAdds([
+      { ...entry!, id: 3, variant: 'Reverse Holo', required_quantity: 1 },
+      { ...entry!, id: 4, variant: null, required_quantity: 2 },
+      { ...entry!, id: 5, variant: 'Something new', required_quantity: 1 },
+    ]);
+    expect(adds.map((a) => [a.variant, a.quantity])).toEqual([
+      ['Reverse Holo', 1],
+      ['Holo', 2],
+      ['Holo', 1],
+    ]);
+  });
+
   it('reads the language from the card id', () => {
     expect(langOf('sv01-057_de')).toBe('de');
     expect(langOf('sv01-057')).toBe('en');

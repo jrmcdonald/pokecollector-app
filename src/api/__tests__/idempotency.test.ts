@@ -241,6 +241,17 @@ describe('retrying with the same key', () => {
     expect(server.adds()).toBe(1);
   });
 
+  it('resends the binder with the photos: it is part of what the key stands for', async () => {
+    const server = upstream({ fail: (n) => (n < 3 ? 503 : null) });
+    await createScanJob(server.client, [new Blob(['jpeg'])], { binderId: 2 });
+    const posted = server.posted();
+    expect(posted).toHaveLength(3);
+    for (const call of posted) {
+      expect((call.body as FormData).get('binder_id')).toBe('2');
+      expect(call.headers['Idempotency-Key']).toBe(posted[0]?.headers['Idempotency-Key']);
+    }
+  });
+
   it('gives up after three retries', async () => {
     const server = upstream({ fail: () => 503 });
     await expect(addToCollection(server.client, ITEM)).rejects.toBeInstanceOf(ServerError);

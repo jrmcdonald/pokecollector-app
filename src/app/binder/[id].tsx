@@ -30,6 +30,7 @@ import { useCardColumns } from '@/hooks/use-large-text';
 import { spacing, useColors } from '@/theme';
 import { BINDER_COLORS, binderColorName, isPlanned } from '@/utils/binders';
 import { entriesForCard } from '@/utils/collection';
+import { finishNamer } from '@/utils/finish';
 import { pick } from '@/utils/pick';
 import { formatPrice, formatTotal } from '@/utils/pricing';
 import { completion } from '@/utils/sets';
@@ -61,6 +62,8 @@ export default function BinderDetail() {
   // Choosing entries to take out together (upstream 1.57.0); copies stay in
   // the collection. Hidden for a day after an older server answers 404.
   const canSelect = useBulkRemovalAvailable() && online && !isEditing;
+  // A planned binder can list a card once per finish: rows go by the entry's id.
+  const finishOf = useMemo(() => finishNamer(data?.cards ?? [], (c) => c.id), [data]);
   const entryIds = useMemo(() => (data?.cards ?? []).map((c) => c.binder_card_id), [data]);
   const selection = useSelection(entryIds);
   const selecting = selection.active && canSelect;
@@ -169,10 +172,14 @@ export default function BinderDetail() {
                   planned
                     ? [
                         card.number,
+                        finishOf(card),
                         card.missing_quantity ? `${card.missing_quantity} missing` : null,
                       ]
                     : [card.variant, card.condition]
                 }
+                controlLabel={[card.name, planned ? finishOf(card) : null]
+                  .filter(Boolean)
+                  .join(', ')}
                 quantity={card.required_quantity ?? 1}
                 photoItemId={card.has_scan_photo ? card.collection_item_id : null}
                 onChange={(quantity) =>
@@ -183,7 +190,8 @@ export default function BinderDetail() {
               <CardTile
                 layout={columns === 1 ? 'row' : 'tile'}
                 card={card}
-                detail={[card.variant, formatPrice(card.price_market)].filter(Boolean).join(' · ')}
+                finish={planned ? finishOf(card) : card.variant}
+                detail={formatPrice(card.price_market)}
                 quantity={
                   card.required_quantity && card.required_quantity > 1 ? card.required_quantity : 0
                 }
@@ -364,7 +372,8 @@ function EditHeader({
 
 /**
  * Finds a card in the catalogue and puts it in the binder: for a collection
- * binder, one of the owned copies (see `useAddCardToBinder`).
+ * binder, one of the owned copies; for a planned one, in a finish or any (see
+ * `useAddCardToBinder`).
  */
 function AddCardSheet({
   binder,
@@ -383,9 +392,13 @@ function AddCardSheet({
       title={`Add to ${binder.name}`}
       onClose={onClose}
       onPick={(card) =>
-        add.addCard(binder, card.id, entriesForCard(collection.data, card.id), () => {
+        add.addCard(binder, card, entriesForCard(collection.data, card.id), (variant) => {
           onClose();
-          showToast({ kind: 'success', title: `${card.name} added`, message: binder.name });
+          showToast({
+            kind: 'success',
+            title: `${[card.name, variant].filter(Boolean).join(', ')} added`,
+            message: binder.name,
+          });
         })
       }
     />

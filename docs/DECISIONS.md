@@ -1812,3 +1812,89 @@ wishlist or a binder, in one atomic request.
 - **Blocked is all or nothing.** A 409 `set_selection_blocked` names the
   cards (from the checklist) and keeps them chosen. A 404 means a server
   before 1.65.0: Select is hidden for a day, as for the artist pages.
+
+## 2026-12-23 — Upstream 1.67.1
+
+The addon's Dockerfile pins 1.67.1, so the app is typed against it and
+`openapi/` holds its spec in place of 1.66.1's, exported from the released
+image (the digest the addon pins) with `scripts/export-openapi.sh`. The type
+diff is additive and broke nothing.
+
+- **Two notes in `API.md` were wrong by now.** The 60-a-minute limit is per
+  client IP and exact URL path, and is enforced since 1.66.8. Since 1.66.4
+  the image proxy wants the login for a card made by hand (`is_custom`), so
+  the app sends it for those, and keeps the copy on disk per account. Such a
+  card normally carries its picture in `images_small`, so this was rarely, if
+  ever, seen to fail.
+- **Being frugal still matters.** Separate budgets per path make a 429 less
+  likely, not a request free: the server is a Home Assistant box.
+- **Not taken up:** `GET /api/collection/unfiled-summary` (Collection already
+  works out what is in no binder or deck on the phone), and the artwork
+  recheck routes, which are for administrators.
+
+## 2026-12-23 — Filing a batch of scans into a binder or Real Deck
+
+Upstream 1.66.17 (Git-Romer/pokecollector#505) files a scan job's cards into
+a collection binder or Real Deck as they are added.
+
+- **Batch mode only.** A single scan stays two taps. "File into: None" sits
+  under the mode switch, away from the shutter, where it would have shrunk
+  the guide.
+- **None again after each batch.** The next stack should not follow the last
+  one into a binder because nobody looked.
+- **Filed only if the server says so.** Every row's words come from
+  `binder_allocation`, by its count. A card that was not filed, or not wholly,
+  reads "Added · not filed: …" and never as a failure, and one notice at the
+  end says so for the run. When the answer to an add was lost, the row says
+  "Already added or skipped" and nothing about filing.
+- **The version is asked, not guessed.** A server before 1.66.17 ignores
+  `binder_id`, so the control is hidden there (`GET /api/health`, once a day),
+  and if a job comes back without its binder the app says so.
+- **"Search instead" cards** are added by `POST /api/collection/`, which skips
+  upstream's filing. For a collection binder the app then files the exact copy
+  it just added: one extra request, for those cards only. That request is not
+  idempotent, so with no answer it is never repeated, and the row says to check
+  the binder. For a Real Deck they are not filed, and the row says so: a deck
+  takes any spare copy, not the one just scanned.
+- **One refresh at the end of "Add all",** as before. The list filed into is
+  also dropped from the binder and deck indexes, since a Real Deck's
+  `updated_at` does not change when a scan is filed.
+
+## 2026-12-23 — Planning a card in one finish
+
+Upstream 1.67.1 (Git-Romer/pokecollector#532) lets a planned binder or deck
+ask for a finish.
+
+- **Asked after the card is picked,** in the action sheet the app already uses
+  for "Which copy?": Any finish first, then the four variants. Any finish is
+  sent as no `variant` at all, which is what upstream means by it.
+- **Planned lists only.** A collection binder and a Real Deck hold owned
+  copies, which have their finish already. Adding a set's cards at once stays
+  any finish, and so does a deck list's import.
+- **All four finishes are offered,** not only those the catalogue lists for
+  the card: upstream accepts any of them for any card.
+- **Rows go by the entry's id.** A card can now be listed once per finish. Keys
+  and edits already used the entry id, and counts already added up; what did
+  not tell the rows apart was their words. So a row says its finish, one for
+  any finish says "Any finish" when the same card is also listed for another,
+  and the edit steppers carry it in their VoiceOver names.
+- **"Add all to the collection"** adds the finish the deck asks for, where it
+  used to add the card's usual one, which the deck would then not have counted.
+- **Not asked before 1.67.1,** which would ignore the answer.
+
+## 2026-12-23 — Personal artwork, shown but not set
+
+Upstream 1.66.16 (Git-Romer/pokecollector#504) lets each account give a
+catalogue card with no picture one of its own.
+
+- **Upstream's order:** TCGdex's picture, the account's artwork, the custom
+  image everyone sees, then the photo of the owner's copy. A card with artwork
+  counts as having a picture, so its page does not ask for a photo.
+- **The login goes to one route only.** The field must be a path under
+  `/api/images/card-override/`, and is ignored otherwise: joined blindly to
+  the server's address, an odd value could send the login elsewhere.
+- **Cached per account, not per address.** Two accounts on one phone never see
+  each other's, and the primary and fallback share one copy.
+- **Binders and decks show the placeholder** for such a card, since upstream
+  leaves the field out there. Filling it in would take a request per card.
+- **The holo shimmer stays for official art.**

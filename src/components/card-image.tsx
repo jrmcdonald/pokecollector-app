@@ -45,17 +45,16 @@ export function CardImage({ card, size, style, frame = 'plain', photoItemId }: P
   const photoVersion = usePhotoVersion(card.id);
   const proxy =
     session.status === 'signedIn'
-      ? { baseUrl: session.client.activeBaseUrl, headers: session.client.proxyHeaders }
-      : { baseUrl: '', headers: {} };
+      ? {
+          baseUrl: session.client.activeBaseUrl,
+          headers: session.client.proxyHeaders,
+          token: session.client.sessionToken,
+          scope: session.cacheId,
+        }
+      : null;
   const source =
-    cardImageSource(card, size, proxy) ??
-    (session.status === 'signedIn'
-      ? collectionPhotoSource(
-          photoItemId,
-          { ...proxy, token: session.client.sessionToken, scope: session.cacheId },
-          photoVersion,
-        )
-      : null);
+    cardImageSource(card, size, proxy ?? { baseUrl: '', headers: {} }) ??
+    (proxy ? collectionPhotoSource(photoItemId, proxy, photoVersion) : null);
 
   const edge =
     frame === 'holo'
